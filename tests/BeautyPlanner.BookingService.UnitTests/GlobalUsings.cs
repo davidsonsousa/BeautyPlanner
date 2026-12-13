@@ -1,11 +1,12 @@
+global using BeautyPlanner.BookingService.Application.Interfaces;
+global using BeautyPlanner.BookingService.Application.Lookups;
 global using BeautyPlanner.BookingService.Application.Models;
 global using BeautyPlanner.BookingService.Application.Services;
+global using BeautyPlanner.BookingService.Application.Services.Interfaces;
 global using BeautyPlanner.BookingService.Domain.Entities;
 global using BeautyPlanner.BookingService.Domain.ValueObjects;
 global using BeautyPlanner.BookingService.UnitTests.Builders;
-global using BeautyPlanner.Shared.Application.Models;
-global using BeautyPlanner.Shared.Domain.Common;
+global using BeautyPlanner.BookingService.UnitTests.Fixtures;
 global using BeautyPlanner.Shared.Domain.Enums;
-global using BeautyPlanner.Shared.Exceptions;
 global using BeautyPlanner.Shared.Interfaces;
 global using Moq;

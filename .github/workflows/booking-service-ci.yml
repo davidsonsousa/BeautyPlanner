@@ -59,18 +59,22 @@ jobs:
           --configuration Release
           --no-build
           --verbosity normal
+          --coverage
+          --coverage-output-format cobertura
+          --coverage-output-directory ./coverage
+          --coverage-threshold 80 --coverage-threshold-fail-under-threshold
 
-      # - name: Generate coverage report
-      #   uses: danielpalme/ReportGenerator-GitHub-Action@5.5.12
-      #   with:
-      #     reports: '**/coverage.cobertura.xml'
-      #     targetdir: coveragereport
-      #     reporttypes: Cobertura
+      - name: Generate coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.5.12
+        with:
+          reports: '**/coverage.cobertura.xml'
+          targetdir: coveragereport
+          reporttypes: Cobertura
 
-      # - name: Upload coverage report
-      #   uses: actions/upload-artifact@v7.0.1
-      #   if: always()
-      #   with:
-      #     name: coverage-report
-      #     path: coveragereport
-      #     retention-days: 7
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7.0.1
+        if: always()
+        with:
+          name: coverage-report
+          path: coveragereport
+          retention-days: 7

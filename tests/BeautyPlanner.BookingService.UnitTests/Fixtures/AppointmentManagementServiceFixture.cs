@@ -149,8 +149,8 @@ public class AppointmentManagementServiceFixture
 
     public void VerifyAppointmentWasNotCreated()
     {
-        RepositoryMock.Verify(x => x.AddAsync(It.IsAny<Appointment>()),Times.Never);
-        UnitOfWorkMock.Verify(x => x.SaveChangesAsync(),Times.Never);
+        RepositoryMock.Verify(x => x.AddAsync(It.IsAny<Appointment>()), Times.Never);
+        UnitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Never);
     }
 
     public void VerifyAppointmentUpdated()

@@ -29,9 +29,24 @@ public class AppointmentBuilder
         return this;
     }
 
+    public AppointmentBuilder WithStatus(AppointmentStatus status)
+    {
+        _status = status;
+        return this;
+    }
+
     public Appointment Build()
     {
         return new Appointment(_timeRange, _clientVanityId, _staffMemberVanityId, _treatmentVanityId, _salonVanityId);
+    }
+
+    public Appointment BuildStarted()
+    {
+        var appointment = Build();
+        appointment.Confirm();
+        appointment.Start();
+
+        return appointment;
     }
 
     public CreateAppointmentModel BuildCreateModel()
@@ -41,6 +56,6 @@ public class AppointmentBuilder
 
     public UpdateAppointmentModel BuildUpdateModel()
     {
-        return new UpdateAppointmentModel(_id, _vanityId, _timeRange, AppointmentStatus.Created, _clientVanityId, _staffMemberVanityId, _treatmentVanityId, _salonVanityId);
+        return new UpdateAppointmentModel(_id, _vanityId, _timeRange, _status, _clientVanityId, _staffMemberVanityId, _treatmentVanityId, _salonVanityId);
     }
 }

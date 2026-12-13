@@ -72,6 +72,48 @@ public class AppointmentManagementServiceFixture
                       .ReturnsAsync(1);
     }
 
+    public void GivenAppointmentExists()
+    {
+        RepositoryMock.Setup(x => x.GetByVanityIdAsync(It.IsAny<Guid>()))
+                      .ReturnsAsync(new AppointmentBuilder().Build());
+    }
+
+    public void GivenAppointmentStarted()
+    {
+        RepositoryMock.Setup(x => x.GetByVanityIdAsync(It.IsAny<Guid>()))
+                      .ReturnsAsync(new AppointmentBuilder().BuildStarted());
+    }
+
+    public void GivenAppointmentDoesNotExist()
+    {
+        RepositoryMock.Setup(x => x.GetByVanityIdAsync(It.IsAny<Guid>()))
+                      .ReturnsAsync((Appointment?)null);
+    }
+
+    public void GivenAppointmentExistsById()
+    {
+        RepositoryMock.Setup(x => x.GetByIdAsync(It.IsAny<int>()))
+                      .ReturnsAsync(new AppointmentBuilder().Build());
+    }
+
+    public void GivenAppointmentDoesNotExistById()
+    {
+        RepositoryMock.Setup(x => x.GetByIdAsync(It.IsAny<int>()))
+                      .ReturnsAsync((Appointment?)null);
+    }
+
+    public void GivenAppointmentsExist()
+    {
+        RepositoryMock.Setup(x => x.ListAsync())
+                      .ReturnsAsync(new List<Appointment> { new AppointmentBuilder().Build() });
+    }
+
+    public void GivenNoAppointments()
+    {
+        RepositoryMock.Setup(x => x.ListAsync())
+                      .ReturnsAsync(new List<Appointment>());
+    }
+
     public void VerifyClientLookup()
     {
         ApiLookupServiceMock.Verify(x => x.GetClientAsync(It.IsAny<Guid>()), Times.Once);
@@ -109,5 +151,11 @@ public class AppointmentManagementServiceFixture
     {
         RepositoryMock.Verify(x => x.AddAsync(It.IsAny<Appointment>()),Times.Never);
         UnitOfWorkMock.Verify(x => x.SaveChangesAsync(),Times.Never);
+    }
+
+    public void VerifyAppointmentUpdated()
+    {
+        RepositoryMock.Verify(x => x.Update(It.IsAny<Appointment>()), Times.Once);
+        UnitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Once);
     }
 }

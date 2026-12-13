@@ -52,7 +52,7 @@ public class AppointmentManagementService : IAppointmentManagementService
         }
 
         // overlapping appointments
-        var conflictAppointment = _appointmentRepository.GetAppointmentByPeriodAsync(model.Period);
+        var conflictAppointment = await _appointmentRepository.GetAppointmentByPeriodAsync(model.Period);
         if (conflictAppointment is not null)
         {
             return Result<AppointmentResult>.Failure($"The selected time conflicts with an existing appointment ({model.Period})");

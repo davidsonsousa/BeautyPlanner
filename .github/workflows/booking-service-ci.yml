@@ -68,7 +68,7 @@ jobs:
         with:
           reports: '**/coverage.cobertura.xml'
           targetdir: coveragereport
-          reporttypes: Cobertura
+          reporttypes: Html;Cobertura
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7.0.1

@@ -57,8 +57,11 @@ jobs:
         run: >
           dotnet test src/StaffService/BeautyPlanner.StaffService.slnx
           --configuration Release
-          --no-build
           --verbosity normal
+          --results-directory ./TestResults
+          --coverage
+          --coverage-output-format cobertura
+          --coverage-output coverage.cobertura.xml
 
       - name: Generate coverage report
         uses: danielpalme/ReportGenerator-GitHub-Action@5.5.12

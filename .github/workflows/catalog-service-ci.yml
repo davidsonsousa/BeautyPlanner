@@ -57,20 +57,23 @@ jobs:
         run: >
           dotnet test src/CatalogService/BeautyPlanner.CatalogService.slnx
           --configuration Release
-          --no-build
           --verbosity normal
+          --results-directory ./TestResults
+          --coverage
+          --coverage-output-format cobertura
+          --coverage-output coverage.cobertura.xml
 
-      # - name: Generate coverage report
-      #   uses: danielpalme/ReportGenerator-GitHub-Action@5.5.12
-      #   with:
-      #     reports: '**/coverage.cobertura.xml'
-      #     targetdir: coveragereport
-      #     reporttypes: Cobertura
+      - name: Generate coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.5.12
+        with:
+          reports: '**/coverage.cobertura.xml'
+          targetdir: coveragereport
+          reporttypes: Html;Cobertura
 
-      # - name: Upload coverage report
-      #   uses: actions/upload-artifact@v7.0.1
-      #   if: always()
-      #   with:
-      #     name: coverage-report
-      #     path: coveragereport
-      #     retention-days: 7
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7.0.1
+        if: always()
+        with:
+          name: coverage-report
+          path: coveragereport
+          retention-days: 7

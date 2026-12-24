@@ -404,6 +404,9 @@ MigrationBackup/
 # Ionide (cross platform F# VS Code tools) working folder
 **/.ionide/
 
+# OpenCode (AI coding agent) local working folder
+**/.opencode/
+
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../../tests/BeautyPlanner.IdentityService.UnitTests/BeautyPlanner.IdentityService.UnitTests.csproj" />
+  <Project Path="../BeautyPlanner.Shared/BeautyPlanner.Shared.csproj" />
+  <Project Path="BeautyPlanner.IdentityService.Api/BeautyPlanner.IdentityService.Api.csproj" />
+  <Project Path="BeautyPlanner.IdentityService/BeautyPlanner.IdentityService.csproj" />
+</Solution>

@@ -1,0 +1,79 @@
+name: Identity Service CI
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches: [ "feature/**", "develop" ]
+    paths:
+      - 'src/IdentityService/**'
+      - 'tests/BeautyPlanner.IdentityService.UnitTests/**'
+      - '.github/workflows/identity-service-ci.yml'
+  pull_request:
+    branches: [ "develop", "main" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  identity-service-ci:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.402
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json', '**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore dependencies
+        run: dotnet restore src/IdentityService/BeautyPlanner.IdentityService.slnx
+
+      - name: Verify formatting
+        run: >
+          dotnet format src/IdentityService/BeautyPlanner.IdentityService.slnx
+          --verify-no-changes
+
+      - name: Build
+        run: >
+          dotnet build src/IdentityService/BeautyPlanner.IdentityService.slnx
+          --configuration Release
+          --no-restore
+          /p:ContinuousIntegrationBuild=true
+
+      - name: Test
+        run: >
+          dotnet test src/IdentityService/BeautyPlanner.IdentityService.slnx
+          --configuration Release
+          --verbosity normal
+          --results-directory ./TestResults
+          --coverage
+          --coverage-output-format cobertura
+          --coverage-output coverage.cobertura.xml
+
+      - name: Generate coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.5.12
+        with:
+          reports: '**/coverage.cobertura.xml'
+          targetdir: coveragereport
+          reporttypes: Html;Cobertura
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7.0.1
+        if: always()
+        with:
+          name: coverage-report
+          path: coveragereport
+          retention-days: 7

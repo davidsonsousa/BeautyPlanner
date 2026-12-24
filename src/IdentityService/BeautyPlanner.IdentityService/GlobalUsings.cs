@@ -1,0 +1,13 @@
+global using BeautyPlanner.IdentityService.Application.Models;
+global using BeautyPlanner.IdentityService.Application.Services.Interfaces;
+global using BeautyPlanner.IdentityService.Domain.Entities;
+global using BeautyPlanner.IdentityService.Infrastructure.Identity;
+global using BeautyPlanner.IdentityService.Infrastructure.Persistence;
+global using BeautyPlanner.IdentityService.Infrastructure.Persistence.Configuration;
+global using BeautyPlanner.Shared.Common;
+global using BeautyPlanner.Shared.Constants;
+global using BeautyPlanner.Shared.Exceptions;
+global using BeautyPlanner.Shared.Infrastructure.Auth;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.EntityFrameworkCore.Metadata.Builders;

@@ -15,6 +15,7 @@
     <File Path=".github/workflows/staff-service-ci.yml" />
     <File Path=".github/workflows/catalog-service-ci.yml" />
     <File Path=".github/workflows/booking-service-ci.yml" />
+    <File Path=".github/workflows/identity-service-ci.yml" />
   </Folder>
   <Folder Name="/.solution-files/.github/workflows/client-service/">
     <File Path=".github/workflows/client-service/build-test.yml" />
@@ -37,6 +38,10 @@
     <Project Path="src/ClientService/BeautyPlanner.ClientService.Api/BeautyPlanner.ClientService.Api.csproj" Id="26552cf8-c476-4990-921e-81ac38fb209d" />
     <Project Path="src/ClientService/BeautyPlanner.ClientService/BeautyPlanner.ClientService.csproj" Id="f552616a-fcab-46e6-8732-76d62151aa8c" />
   </Folder>
+  <Folder Name="/src/IdentityService/">
+    <Project Path="src/IdentityService/BeautyPlanner.IdentityService.Api/BeautyPlanner.IdentityService.Api.csproj" Id="fe9fbd80-afa2-42c4-8886-0f21a44fc04a" />
+    <Project Path="src/IdentityService/BeautyPlanner.IdentityService/BeautyPlanner.IdentityService.csproj" Id="77db2378-f61d-4ddf-9f8f-e0a8bfa75526" />
+  </Folder>
   <Folder Name="/src/StaffService/">
     <Project Path="src/StaffService/BeautyPlanner.StaffService.Api/BeautyPlanner.StaffService.Api.csproj" Id="da243fc2-a1b9-4dc6-8c58-9fffc6a041ae" />
     <Project Path="src/StaffService/BeautyPlanner.StaffService/BeautyPlanner.StaffService.csproj" Id="a8fb7dbf-0b67-4a0b-91fd-e135c32def63" />
@@ -50,9 +55,11 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BeautyPlanner.BookingService.UnitTests/BeautyPlanner.BookingService.UnitTests.csproj" Id="6d3675c8-7ea9-45c7-b56e-f0b945b594b1" />
+    <Project Path="tests/BeautyPlanner.Shared.Tests/BeautyPlanner.Shared.Tests.csproj" Id="1e7c6a4f-9d21-4b8e-8c5a-3f5e6b9d2c14" />
     <Project Path="tests/BeautyPlanner.CatalogService.UnitTests/BeautyPlanner.CatalogService.UnitTests.csproj" Id="1972cd9b-e4e4-475a-a203-06b6608972e2" />
     <Project Path="tests/BeautyPlanner.ClientService.UnitTests/BeautyPlanner.ClientService.UnitTests.csproj" Id="b1a1ab18-3956-49bc-84b7-a091879b9978" />
     <Project Path="tests/BeautyPlanner.StaffService.UnitTests/BeautyPlanner.StaffService.UnitTests.csproj" Id="fb6d2627-243b-47ef-bd66-60ca3f7a830b" />
     <Project Path="tests/BeautyPlanner.TenantService.UnitTests/BeautyPlanner.TenantService.UnitTests.csproj" Id="8345e7b9-cee6-423e-bc71-96571814febb" />
+    <Project Path="tests/BeautyPlanner.IdentityService.UnitTests/BeautyPlanner.IdentityService.UnitTests.csproj" Id="b3402e4f-294f-4307-a5ea-85f2f0f95b38" />
   </Folder>
 </Solution>

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../../tests/BeautyPlanner.Shared.Tests/BeautyPlanner.Shared.Tests.csproj" />
+  <Project Path="BeautyPlanner.Shared.csproj" />
+</Solution>

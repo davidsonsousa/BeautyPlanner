@@ -13,6 +13,7 @@ public class ClientController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> CreateClient(CreateClientRequest request)
     {
         LogInfo("CreateClient called with {FirstName} {LastName}", request.FirstName, request.LastName);
@@ -31,6 +32,7 @@ public class ClientController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> UpdateClient(UpdateClientRequest request)
     {
         LogInfo("UpdateClient called with {FirstName} {LastName}", request.FirstName, request.LastName);
@@ -49,12 +51,14 @@ public class ClientController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetClient(Guid id)
     {
         return await GetClientInternal(id, client => client.ToResponse());
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetClients()
     {
         LogInfo("GetClients called");
@@ -73,12 +77,14 @@ public class ClientController : BaseController
     }
 
     [HttpGet("{id:guid}/lookup")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetClientLookup(Guid id)
     {
         return await GetClientInternal(id, client => client.ToLookupResponse());
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> DeleteClient(Guid id)
     {
         LogInfo("DeleteClient called with {id}", id);

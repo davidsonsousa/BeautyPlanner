@@ -26,6 +26,8 @@ builder.Services.TryAddScoped<IStaffManagementService, StaffManagementService>()
 builder.Services.TryAddScoped<IProfessionManagementService, ProfessionManagementService>();
 builder.Services.TryAddScoped<IAvailabilityPeriodManagementService, AvailabilityPeriodManagementService>();
 
+builder.Services.AddBeautyPlannerAuth(builder.Configuration);
+
 builder.Services.AddControllers();
 
 builder.Services.AddApiVersioning(options =>
@@ -51,6 +53,8 @@ app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

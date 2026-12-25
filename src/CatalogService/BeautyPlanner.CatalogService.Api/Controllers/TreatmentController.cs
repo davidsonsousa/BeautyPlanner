@@ -15,6 +15,7 @@ public class TreatmentController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> CreateTreatment(CreateTreatmentRequest request)
     {
         LogInfo("CreateTreatment called with {Name}", request.Name);
@@ -33,6 +34,7 @@ public class TreatmentController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> UpdateTreatment(UpdateTreatmentRequest request)
     {
         LogInfo("UpdateTreatment called with {Name}", request.Name);
@@ -51,12 +53,14 @@ public class TreatmentController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetTreatment(Guid id)
     {
         return await GetTreatmentInternal(id, treatment => treatment.ToResponse());
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetTreatments()
     {
         LogInfo("GetTreatments called");
@@ -75,12 +79,14 @@ public class TreatmentController : BaseController
     }
 
     [HttpGet("{id:guid}/lookup")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetTreatmentLookup(Guid id)
     {
         return await GetTreatmentInternal(id, treatment => treatment.ToLookupResponse());
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> DeleteTreatment(Guid id)
     {
         LogInfo("DeleteTreatment called with {id}", id);

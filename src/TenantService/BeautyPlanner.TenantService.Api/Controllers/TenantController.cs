@@ -2,6 +2,7 @@
 
 [ApiController]
 [ApiVersion("1.0")]
+[Authorize(Policy = Policies.AdminOnly)]
 [Route("v{version:apiVersion}/tenants")]
 public class TenantController : BaseController
 {

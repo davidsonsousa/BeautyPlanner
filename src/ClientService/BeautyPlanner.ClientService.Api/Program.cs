@@ -22,6 +22,8 @@ builder.Services.TryAddScoped<IRepository<Client>, ClientRepository>();
 builder.Services.TryAddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.TryAddScoped<IClientManagementService, ClientManagementService>();
 
+builder.Services.AddBeautyPlannerAuth(builder.Configuration);
+
 builder.Services.AddControllers();
 
 builder.Services.AddApiVersioning(options =>
@@ -47,6 +49,8 @@ app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

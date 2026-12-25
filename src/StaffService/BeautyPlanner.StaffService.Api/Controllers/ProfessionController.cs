@@ -13,6 +13,7 @@ public class ProfessionController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> CreateProfession(CreateProfessionRequest request)
     {
         LogInfo("CreateProfession called with {Name}", request.Name);
@@ -31,6 +32,7 @@ public class ProfessionController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> UpdateProfession(UpdateProfessionRequest request)
     {
         LogInfo("UpdateProfession called with {Name}", request.Name);
@@ -49,6 +51,7 @@ public class ProfessionController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetProfession(Guid id)
     {
         LogInfo("GetProfession called with {id}", id);
@@ -67,6 +70,7 @@ public class ProfessionController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetProfessions()
     {
         LogInfo("GetProfessions called");
@@ -85,6 +89,7 @@ public class ProfessionController : BaseController
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> DeleteProfession(Guid id)
     {
         LogInfo("DeleteProfession called with {id}", id);

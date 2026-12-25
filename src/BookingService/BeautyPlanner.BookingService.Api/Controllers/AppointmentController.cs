@@ -13,6 +13,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> CreateAppointment(CreateAppointmentRequest request)
     {
         LogInfo("CreateAppointment called for treatment {TreatmentId} and client {ClientId}", request.TreatmentId, request.ClientId);
@@ -31,6 +32,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> UpdateAppointment(UpdateAppointmentRequest request)
     {
         LogInfo("UpdateAppointment called for treatment {TreatmentId} and appointment {ClientId}", request.TreatmentId, request.ClientId);
@@ -49,6 +51,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpPut("{id:guid}/confirm")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> ConfirmAppointment(Guid id)
     {
         LogInfo("ConfirmAppointment called with {id}", id);
@@ -61,6 +64,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpPut("{id:guid}/cancel-by-client")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> CancelAppointmentByClient(Guid id)
     {
         LogInfo("CancelAppointmentByClient called with {id}", id);
@@ -73,6 +77,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpPut("{id:guid}/cancel-by-staff")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> CancelAppointmentByStaff(Guid id)
     {
         LogInfo("CancelAppointmentByStaff called with {id}", id);
@@ -85,6 +90,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpPut("{id:guid}/complete")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> CompleteAppointment(Guid id)
     {
         LogInfo("CompleteAppointment called with {id}", id);
@@ -97,6 +103,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetAppointment(Guid id)
     {
         LogInfo("GetAppointment called with {id}", id);
@@ -115,6 +122,7 @@ public class AppointmentController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetAppointments()
     {
         LogInfo("GetAppointments called");

@@ -10,24 +10,29 @@ public static class BeautyPlannerAuthExtension
         var settings = configuration.GetSection(JwtSettings.ConfigurationSectionName).Get<JwtSettings>() ?? new JwtSettings();
         settings.Validate();
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options =>
+        services.AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(options =>
+        {
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = settings.Issuer,
+                ValidateAudience = true,
+                ValidAudience = settings.Audience,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKeys = new List<SecurityKey>
                 {
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidIssuer = settings.Issuer,
-                        ValidateAudience = true,
-                        ValidAudience = settings.Audience,
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKeys = new List<SecurityKey>
-                        {
-                            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey))
-                        },
-                        ValidateLifetime = true,
-                        ClockSkew = TimeSpan.FromSeconds(30)
-                    };
-                });
+                    new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey))
+                },
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30)
+            };
+        });
 
         services.AddAuthorization(options =>
         {

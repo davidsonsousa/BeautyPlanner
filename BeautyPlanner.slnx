@@ -3,8 +3,10 @@
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
     <File Path="global.json" />
     <File Path="LICENSE" />
+    <File Path="PLAN.md" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/.solution-files/.github/" />

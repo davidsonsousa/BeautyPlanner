@@ -15,6 +15,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> CreateStaffMember(CreateStaffMemberRequest request)
     {
         LogInfo("CreateStaffMember called with {FirstName} {LastName}", request.FirstName, request.LastName);
@@ -33,6 +34,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> UpdateStaffMember(UpdateStaffMemberRequest request)
     {
         LogInfo("UpdateStaffMember called with {FirstName} {LastName}", request.FirstName, request.LastName);
@@ -51,6 +53,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetStaffMember(Guid id)
     {
         LogInfo("GetStaffMember called with {id}", id);
@@ -69,6 +72,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetStaffMembers()
     {
         LogInfo("GetStaffMembers called");
@@ -87,6 +91,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpGet("{id:guid}/lookup")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetStaffMemberLookup(Guid id)
     {
         LogInfo("GetStaffMember called with {id}", id);
@@ -105,6 +110,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> DeleteStaffMember(Guid id)
     {
         LogInfo("DeleteStaffMember called with {id}", id);
@@ -117,6 +123,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpPost("{staffMemberId}/availability-periods")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> CreateAvailabilityPeriod(Guid staffMemberId, CreateAvailabilityPeriodRequest request)
     {
         LogInfo("CreateAvailabilityPeriod called for Staff Member {staffMemberId}", staffMemberId);
@@ -136,6 +143,7 @@ public class StaffMemberController : BaseController
 
 
     [HttpGet("{staffMemberId}/availability-periods")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetAvailabilityPeriods(Guid staffMemberId)
     {
         LogInfo("GetAvailabilityPeriods called with Staff Member {id}", staffMemberId);

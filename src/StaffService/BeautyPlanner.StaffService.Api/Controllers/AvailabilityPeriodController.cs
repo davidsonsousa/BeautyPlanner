@@ -13,6 +13,7 @@ public class AvailabilityPeriodController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> UpdateAvailabilityPeriod(UpdateAvailabilityPeriodRequest request)
     {
         LogInfo("UpdateAvailabilityPeriod called for Staff Member {StaffMemberId}", request.StaffMemberId);
@@ -31,6 +32,7 @@ public class AvailabilityPeriodController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetAvailabilityPeriod(Guid id)
     {
         LogInfo("GetAvailabilityPeriod called with {id}", id);
@@ -49,6 +51,7 @@ public class AvailabilityPeriodController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> GetAvailabilityPeriods()
     {
         LogInfo("GetAvailabilityPeriods called");
@@ -67,6 +70,7 @@ public class AvailabilityPeriodController : BaseController
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOrStaff)]
     public async Task<IActionResult> DeleteAvailabilityPeriod(Guid id)
     {
         LogInfo("DeleteAvailabilityPeriod called with {id}", id);

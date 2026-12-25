@@ -23,6 +23,8 @@ builder.Services.TryAddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.TryAddScoped<ITenantManagementService, TenantManagementService>();
 builder.Services.TryAddScoped<ISalonManagementService, SalonManagementService>();
 
+builder.Services.AddBeautyPlannerAuth(builder.Configuration);
+
 builder.Services.AddControllers();
 
 builder.Services.AddApiVersioning(options =>
@@ -48,6 +50,8 @@ app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

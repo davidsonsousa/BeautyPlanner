@@ -23,6 +23,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\StaffService\BeautyPlanner.StaffService\BeautyPlanner.StaffService.csproj" />
+    <ProjectReference Include="..\..\src\StaffService\BeautyPlanner.StaffService.Api\BeautyPlanner.StaffService.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>

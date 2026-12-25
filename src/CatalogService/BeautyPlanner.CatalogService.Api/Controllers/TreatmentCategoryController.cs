@@ -13,6 +13,7 @@ public class TreatmentCategoryController : BaseController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> CreateTreatmentCategory(CreateTreatmentCategoryRequest request)
     {
         LogInfo("CreateTreatmentCategory called with {Name}", request.Name);
@@ -31,6 +32,7 @@ public class TreatmentCategoryController : BaseController
     }
 
     [HttpPut]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> UpdateTreatmentCategory(UpdateTreatmentCategoryRequest request)
     {
         LogInfo("UpdateTreatmentCategory called with {Name}", request.Name);
@@ -49,6 +51,7 @@ public class TreatmentCategoryController : BaseController
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetTreatmentCategory(Guid id)
     {
         LogInfo("GetTreatmentCategory called with {id}", id);
@@ -67,6 +70,7 @@ public class TreatmentCategoryController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetTreatmentCategorys()
     {
         LogInfo("GetTreatmentCategorys called");
@@ -85,6 +89,7 @@ public class TreatmentCategoryController : BaseController
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> DeleteTreatmentCategory(Guid id)
     {
         LogInfo("DeleteTreatmentCategory called with {id}", id);

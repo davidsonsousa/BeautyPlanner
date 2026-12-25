@@ -30,25 +30,29 @@ builder.Services.AddHttpClient("ClientService", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:ClientService"]
                                  ?? throw new InvalidOperationException("Services:ClientService is not configured."));
-}).AddStandardResilienceHandler();
+}).AddHttpMessageHandler<AuthorizationForwardingHandler>()
+  .AddStandardResilienceHandler();
 
 builder.Services.AddHttpClient("StaffService", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:StaffService"]
                                  ?? throw new InvalidOperationException("Services:StaffService is not configured."));
-}).AddStandardResilienceHandler();
+}).AddHttpMessageHandler<AuthorizationForwardingHandler>()
+  .AddStandardResilienceHandler();
 
 builder.Services.AddHttpClient("CatalogService", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:CatalogService"]
                                  ?? throw new InvalidOperationException("Services:CatalogService is not configured."));
-}).AddStandardResilienceHandler();
+}).AddHttpMessageHandler<AuthorizationForwardingHandler>()
+  .AddStandardResilienceHandler();
 
 builder.Services.AddHttpClient("TenantService", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:TenantService"]
                                  ?? throw new InvalidOperationException("Services:TenantService is not configured."));
-}).AddStandardResilienceHandler();
+}).AddHttpMessageHandler<AuthorizationForwardingHandler>()
+  .AddStandardResilienceHandler();
 
 builder.Services.TryAddScoped<IApiLookupService, ApiLookupService>();
 
@@ -56,6 +60,8 @@ builder.Services.TryAddScoped<IApiLookupService, ApiLookupService>();
 builder.Services.TryAddScoped<IAppointmentManagementService, AppointmentManagementService>();
 
 // API
+builder.Services.AddBeautyPlannerAuth(builder.Configuration);
+
 builder.Services.AddControllers();
 
 builder.Services.AddApiVersioning(options =>
@@ -80,6 +86,8 @@ app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

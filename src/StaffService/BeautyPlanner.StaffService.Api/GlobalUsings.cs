@@ -1,6 +1,7 @@
 ﻿global using Asp.Versioning;
 global using BeautyPlanner.Shared.Api;
 global using BeautyPlanner.Shared.Application.Models;
+global using BeautyPlanner.Shared.Constants;
 global using BeautyPlanner.Shared.Infrastructure.Auth;
 global using BeautyPlanner.Shared.Infrastructure.Extensions;
 global using BeautyPlanner.Shared.Infrastructure.Persistence;
@@ -15,6 +16,7 @@ global using BeautyPlanner.StaffService.Application.Services.Interfaces;
 global using BeautyPlanner.StaffService.Domain.Entities;
 global using BeautyPlanner.StaffService.Infrastructure.Persistence;
 global using BeautyPlanner.StaffService.Infrastructure.Persistence.Repositories;
+global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using IdentityDbContext = BeautyPlanner.IdentityService.Infrastructure.Persistence.IdentityDbContext;
 
 var builder = WebApplication.CreateBuilder(args);

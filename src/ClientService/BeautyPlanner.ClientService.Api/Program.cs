@@ -24,6 +24,18 @@ builder.Services.TryAddScoped<IClientManagementService, ClientManagementService>
 
 builder.Services.AddBeautyPlannerAuth(builder.Configuration);
 
+// Add CORS support for web app
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins("http://localhost:5000", "https://localhost:7443")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
 builder.Services.AddControllers();
 
 builder.Services.AddApiVersioning(options =>
@@ -49,6 +61,8 @@ app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
 
 app.UseHttpsRedirection();
+
+app.UseCors();  // Add CORS support
 
 app.UseAuthentication();
 

@@ -1,0 +1,231 @@
+@page "/tenants"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOnly)]
+@inherits AuthorizedPageBase
+@inject TenantClient Tenant
+@inject IJSRuntime JS
+
+<PageTitle>Tenants</PageTitle>
+
+<h1>Tenants</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Create tenant</h2>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label" for="new-name">Name</label>
+                <input id="new-name" class="form-control" type="text" @bind="NewName" />
+            </div>
+            <div class="col-sm-5">
+                <label class="form-label" for="new-description">Description</label>
+                <input id="new-description" class="form-control" type="text" @bind="NewDescription" />
+            </div>
+            <div class="col-sm-3 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var tenant in Tenants_)
+            {
+                <tr>
+                    <td>
+                        @if (EditingId == tenant.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditName" />
+                        }
+                        else
+                        {
+                            @tenant.Name
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == tenant.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditDescription" />
+                        }
+                        else
+                        {
+                            @(tenant.Description ?? "—")
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (EditingId == tenant.VanityId)
+                        {
+                            <button class="btn btn-sm btn-primary" @onclick="() => SaveAsync(tenant)" disabled="@Busy">Save</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEdit">Cancel</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEditing(tenant)">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(tenant)" disabled="@Busy">Delete</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private readonly List<TenantResponse> Tenants_ = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+
+    private string NewName = string.Empty;
+    private string? NewDescription;
+
+    private Guid? EditingId;
+    private string EditName = string.Empty;
+    private string? EditDescription;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (tenants, error) = await RunAsync(() => Tenant.ListTenantsAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        if (tenants is not null)
+        {
+            Tenants_.AddRange(tenants);
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewName))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => Tenant.CreateTenantAsync(
+            new CreateTenantRequest(NewName.Trim(), string.IsNullOrWhiteSpace(NewDescription) ? null : NewDescription.Trim())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewName = string.Empty;
+        NewDescription = null;
+        Notice = "Tenant created.";
+        await ReloadAsync();
+    }
+
+    private void StartEditing(TenantResponse tenant)
+    {
+        EditingId = tenant.VanityId;
+        EditName = tenant.Name;
+        EditDescription = tenant.Description;
+    }
+
+    private void CancelEdit()
+    {
+        EditingId = null;
+        EditName = string.Empty;
+        EditDescription = null;
+    }
+
+    private async Task SaveAsync(TenantResponse tenant)
+    {
+        if (string.IsNullOrWhiteSpace(EditName))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Tenant.UpdateTenantAsync(new UpdateTenantRequest(
+            tenant.Id,
+            tenant.VanityId,
+            EditName.Trim(),
+            string.IsNullOrWhiteSpace(EditDescription) ? null : EditDescription.Trim())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Tenant updated.";
+        CancelEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(TenantResponse tenant)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete tenant '{tenant.Name}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Tenant.DeleteTenantAsync(tenant.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Tenant deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (tenants, error) = await RunAsync(() => Tenant.ListTenantsAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Tenants_.Clear();
+        if (tenants is not null)
+        {
+            Tenants_.AddRange(tenants);
+        }
+    }
+}

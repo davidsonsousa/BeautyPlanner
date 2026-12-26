@@ -48,6 +48,9 @@
     <Project Path="src/StaffService/BeautyPlanner.StaffService.Api/BeautyPlanner.StaffService.Api.csproj" Id="da243fc2-a1b9-4dc6-8c58-9fffc6a041ae" />
     <Project Path="src/StaffService/BeautyPlanner.StaffService/BeautyPlanner.StaffService.csproj" Id="a8fb7dbf-0b67-4a0b-91fd-e135c32def63" />
   </Folder>
+  <Folder Name="/src/WebApp/">
+    <Project Path="src/WebApp/BeautyPlanner.Web/BeautyPlanner.Web.csproj" Id="d0000000-0000-0000-0000-000000000003" />
+  </Folder>
   <Folder Name="/src/TenantService/">
     <Project Path="src/TenantService/BeautyPlanner.TenantService.Api/BeautyPlanner.TenantService.Api.csproj" Id="ad24655b-59dd-4105-a2df-59e1be927c91" />
     <Project Path="src/TenantService/BeautyPlanner.TenantService/BeautyPlanner.TenantService.csproj" Id="c2ea27f5-d390-4bdf-b0de-3411f934b8e0" />
@@ -63,5 +66,6 @@
     <Project Path="tests/BeautyPlanner.StaffService.UnitTests/BeautyPlanner.StaffService.UnitTests.csproj" Id="fb6d2627-243b-47ef-bd66-60ca3f7a830b" />
     <Project Path="tests/BeautyPlanner.TenantService.UnitTests/BeautyPlanner.TenantService.UnitTests.csproj" Id="8345e7b9-cee6-423e-bc71-96571814febb" />
     <Project Path="tests/BeautyPlanner.IdentityService.UnitTests/BeautyPlanner.IdentityService.UnitTests.csproj" Id="b3402e4f-294f-4307-a5ea-85f2f0f95b38" />
+    <Project Path="tests/BeautyPlanner.Web.UnitTests/BeautyPlanner.Web.UnitTests.csproj" Id="d0000000-0000-0000-0000-000000000002" />
   </Folder>
 </Solution>

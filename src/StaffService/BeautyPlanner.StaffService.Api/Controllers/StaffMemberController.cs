@@ -72,7 +72,7 @@ public class StaffMemberController : BaseController
     }
 
     [HttpGet]
-    [Authorize(Policy = Policies.AdminOrStaff)]
+    [Authorize(Policy = Policies.Authenticated)]
     public async Task<IActionResult> GetStaffMembers()
     {
         LogInfo("GetStaffMembers called");

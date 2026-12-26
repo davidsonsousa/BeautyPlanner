@@ -17,6 +17,7 @@ public class AuthAttributeTests
         yield return new object[] { typeof(AppointmentController), nameof(AppointmentController.CompleteAppointment), Policies.AdminOrStaff };
         yield return new object[] { typeof(AppointmentController), nameof(AppointmentController.GetAppointment), Policies.Authenticated };
         yield return new object[] { typeof(AppointmentController), nameof(AppointmentController.GetAppointments), Policies.AdminOrStaff };
+        yield return new object[] { typeof(AppointmentController), nameof(AppointmentController.GetAppointmentsByClient), Policies.Authenticated };
     }
 
     [Theory]

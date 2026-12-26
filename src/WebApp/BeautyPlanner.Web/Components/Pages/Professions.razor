@@ -1,0 +1,230 @@
+@page "/professions"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOrStaff)]
+@inherits AuthorizedPageBase
+@inject StaffClient Staff
+@inject IJSRuntime JS
+
+<PageTitle>Professions</PageTitle>
+
+<h1>Professions</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Create profession</h2>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label" for="new-name">Name</label>
+                <input id="new-name" class="form-control" type="text" @bind="NewName" />
+            </div>
+            <div class="col-sm-5">
+                <label class="form-label" for="new-description">Description</label>
+                <input id="new-description" class="form-control" type="text" @bind="NewDescription" />
+            </div>
+            <div class="col-sm-3 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var profession in Professions_)
+            {
+                <tr>
+                    <td>
+                        @if (EditingId == profession.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditName" />
+                        }
+                        else
+                        {
+                            @profession.Name
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == profession.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditDescription" />
+                        }
+                        else
+                        {
+                            @(profession.Description ?? "—")
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (EditingId == profession.VanityId)
+                        {
+                            <button class="btn btn-sm btn-primary" @onclick="() => SaveAsync(profession)" disabled="@Busy">Save</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEdit">Cancel</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEditing(profession)">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(profession)" disabled="@Busy">Delete</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private readonly List<ProfessionResponse> Professions_ = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+
+    private string NewName = string.Empty;
+    private string? NewDescription;
+
+    private Guid? EditingId;
+    private string EditName = string.Empty;
+    private string? EditDescription;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (professions, error) = await RunAsync(() => Staff.ListProfessionsAsync());
+        if (error is null && professions is not null)
+        {
+            Professions_.AddRange(professions);
+        }
+        else if (error is not null)
+        {
+            Error = error.Message;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewName))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => Staff.CreateProfessionAsync(new CreateProfessionRequest(
+            NewName.Trim(),
+            string.IsNullOrWhiteSpace(NewDescription) ? null : NewDescription.Trim())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewName = string.Empty;
+        NewDescription = null;
+        Notice = "Profession created.";
+        await ReloadAsync();
+    }
+
+    private void StartEditing(ProfessionResponse profession)
+    {
+        EditingId = profession.VanityId;
+        EditName = profession.Name;
+        EditDescription = profession.Description;
+    }
+
+    private void CancelEdit()
+    {
+        EditingId = null;
+        EditName = string.Empty;
+        EditDescription = null;
+    }
+
+    private async Task SaveAsync(ProfessionResponse profession)
+    {
+        if (string.IsNullOrWhiteSpace(EditName))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Staff.UpdateProfessionAsync(new UpdateProfessionRequest(
+            profession.Id,
+            profession.VanityId,
+            EditName.Trim(),
+            string.IsNullOrWhiteSpace(EditDescription) ? null : EditDescription.Trim())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Profession updated.";
+        CancelEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(ProfessionResponse profession)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete profession '{profession.Name}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Staff.DeleteProfessionAsync(profession.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Profession deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (professions, error) = await RunAsync(() => Staff.ListProfessionsAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Professions_.Clear();
+        if (professions is not null)
+        {
+            Professions_.AddRange(professions);
+        }
+    }
+}

@@ -1,0 +1,403 @@
+@page "/clients"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOrStaff)]
+@inherits AuthorizedPageBase
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ClientsClient ClientsApi
+@inject TenantClient Tenant
+@inject IJSRuntime JS
+
+<PageTitle>Clients</PageTitle>
+
+<h1>Clients</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+@if (IsAdmin)
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 card-title">Create client</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-sm-3">
+                    <label class="form-label" for="new-first">First name</label>
+                    <input id="new-first" class="form-control" type="text" @bind="NewFirstName" />
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" for="new-last">Last name</label>
+                    <input id="new-last" class="form-control" type="text" @bind="NewLastName" />
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" for="new-email">Email</label>
+                    <input id="new-email" class="form-control" type="email" @bind="NewEmail" />
+                </div>
+                <div class="col-sm-3">
+                    <label class="form-label" for="new-phone">Phone number</label>
+                    <input id="new-phone" class="form-control" type="text" @bind="NewPhone" />
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-sm-3">
+                    <label class="form-label" for="new-dob">Date of birth</label>
+                    <input id="new-dob" class="form-control" type="date" @bind="NewDateOfBirth" />
+                </div>
+                <div class="col-sm-5">
+                    <label class="form-label" for="new-tenant">Tenant</label>
+                    <select id="new-tenant" class="form-select" @bind="NewTenantId">
+                        <option value="@Guid.Empty" disabled selected>Select a tenant…</option>
+                        @foreach (var tenant in Tenants)
+                        {
+                            <option value="@tenant.VanityId">@tenant.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-4 d-grid">
+                    <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>First name</th>
+                <th>Last name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Date of birth</th>
+                @if (IsAdmin)
+                {
+                    <th>Tenant</th>
+                }
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var client in Clients_)
+            {
+                <tr>
+                    <td>
+                        @if (EditingId == client.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditFirstName" />
+                        }
+                        else
+                        {
+                            @client.FirstName
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == client.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditLastName" />
+                        }
+                        else
+                        {
+                            @client.LastName
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == client.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="email" @bind="EditEmail" />
+                        }
+                        else
+                        {
+                            @client.Email
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == client.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditPhone" />
+                        }
+                        else
+                        {
+                            @client.PhoneNumber
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == client.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="date" @bind="EditDateOfBirth" />
+                        }
+                        else
+                        {
+                            @(client.DateOfBirth?.ToString("yyyy-MM-dd") ?? "—")
+                        }
+                    </td>
+                    @if (IsAdmin)
+                    {
+                        <td>
+                            @if (EditingId == client.VanityId)
+                            {
+                                <select class="form-select form-select-sm" @bind="EditTenantId">
+                                    <option value="@Guid.Empty" disabled selected>Select a tenant…</option>
+                                    @foreach (var tenant in Tenants)
+                                    {
+                                        <option value="@tenant.VanityId">@tenant.Name</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <span class="text-secondary small">—</span>
+                            }
+                        </td>
+                    }
+                    <td class="text-end">
+                        @if (EditingId == client.VanityId)
+                        {
+                            <button class="btn btn-sm btn-primary" @onclick="() => SaveAsync(client)" disabled="@Busy">Save</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEdit">Cancel</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEditing(client)">Edit</button>
+                            @if (IsAdmin)
+                            {
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(client)" disabled="@Busy">Delete</button>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private readonly List<ClientResponse> Clients_ = new();
+    private readonly List<TenantResponse> Tenants = new();
+    private bool Busy;
+    private bool IsAdmin;
+    private string? Error;
+    private string? Notice;
+
+    // Create form
+    private string NewFirstName = string.Empty;
+    private string NewLastName = string.Empty;
+    private string NewEmail = string.Empty;
+    private string NewPhone = string.Empty;
+    private DateTime? NewDateOfBirth;
+    private Guid NewTenantId;
+
+    // Edit form
+    private Guid? EditingId;
+    private string EditFirstName = string.Empty;
+    private string EditLastName = string.Empty;
+    private string EditEmail = string.Empty;
+    private string EditPhone = string.Empty;
+    private DateTime? EditDateOfBirth;
+    private Guid EditTenantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        var roles = state.User is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : state.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        IsAdmin = roles.Contains(Roles.Admin);
+
+        var (clients, error1) = await RunAsync(() => ClientsApi.ListAsync());
+        var (tenants, error2) = IsAdmin
+            ? await RunAsync(() => Tenant.ListTenantsAsync())
+            : (new List<TenantResponse>(), (Exception?)null);
+
+        if (clients is not null)
+        {
+            Clients_.AddRange(clients);
+        }
+
+        if (tenants is not null)
+        {
+            Tenants.AddRange(tenants);
+        }
+
+        Error = new[] { error1, error2 }.FirstOrDefault(ex => ex is not null)?.Message;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewFirstName) || string.IsNullOrWhiteSpace(NewLastName))
+        {
+            Error = "First and last name are required.";
+            return;
+        }
+
+        var at = NewEmail.IndexOf('@');
+        if (at < 1 || NewEmail.IndexOf('.', at) < 0)
+        {
+            Error = "Enter a valid email address.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NewPhone))
+        {
+            Error = "Phone number is required.";
+            return;
+        }
+
+        if (NewTenantId == Guid.Empty)
+        {
+            Error = "Select a tenant.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => ClientsApi.CreateAsync(new CreateClientRequest(
+            NewFirstName.Trim(),
+            NewLastName.Trim(),
+            NewEmail.Trim(),
+            NewPhone.Trim(),
+            NewDateOfBirth,
+            null,
+            NewTenantId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewFirstName = string.Empty;
+        NewLastName = string.Empty;
+        NewEmail = string.Empty;
+        NewPhone = string.Empty;
+        NewDateOfBirth = null;
+        NewTenantId = Guid.Empty;
+        Notice = "Client created.";
+        await ReloadAsync();
+    }
+
+    private void StartEditing(ClientResponse client)
+    {
+        EditingId = client.VanityId;
+        EditFirstName = client.FirstName;
+        EditLastName = client.LastName;
+        EditEmail = client.Email;
+        EditPhone = client.PhoneNumber;
+        EditDateOfBirth = client.DateOfBirth;
+        EditTenantId = Guid.Empty;
+    }
+
+    private void CancelEdit()
+    {
+        EditingId = null;
+        EditFirstName = string.Empty;
+        EditLastName = string.Empty;
+        EditEmail = string.Empty;
+        EditPhone = string.Empty;
+        EditDateOfBirth = null;
+        EditTenantId = Guid.Empty;
+    }
+
+    private async Task SaveAsync(ClientResponse client)
+    {
+        if (string.IsNullOrWhiteSpace(EditFirstName) || string.IsNullOrWhiteSpace(EditLastName))
+        {
+            Error = "First and last name are required.";
+            return;
+        }
+
+        var at = EditEmail.IndexOf('@');
+        if (at < 1 || EditEmail.IndexOf('.', at) < 0)
+        {
+            Error = "Enter a valid email address.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(EditPhone))
+        {
+            Error = "Phone number is required.";
+            return;
+        }
+
+        if (IsAdmin && EditTenantId == Guid.Empty)
+        {
+            Error = "Select the client's tenant.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => ClientsApi.UpdateAsync(new UpdateClientRequest(
+            client.Id,
+            client.VanityId,
+            EditFirstName.Trim(),
+            EditLastName.Trim(),
+            EditEmail.Trim(),
+            EditPhone.Trim(),
+            EditDateOfBirth,
+            client.Address,
+            IsAdmin ? EditTenantId : Guid.Empty)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Client updated.";
+        CancelEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(ClientResponse client)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete client '{client.FirstName} {client.LastName}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => ClientsApi.DeleteAsync(client.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Client deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (clients, error) = await RunAsync(() => ClientsApi.ListAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Clients_.Clear();
+        if (clients is not null)
+        {
+            Clients_.AddRange(clients);
+        }
+    }
+}

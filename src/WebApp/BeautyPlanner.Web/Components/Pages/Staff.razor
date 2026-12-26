@@ -1,0 +1,242 @@
+@page "/staff"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOrStaff)]
+@inherits AuthorizedPageBase
+@inject StaffClient StaffApi
+@inject TenantClient Tenant
+@inject IJSRuntime JS
+
+<PageTitle>Staff</PageTitle>
+
+<h1>Staff members</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Create staff member</h2>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-3">
+                <label class="form-label" for="new-first">First name</label>
+                <input id="new-first" class="form-control" type="text" @bind="NewFirstName" />
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label" for="new-last">Last name</label>
+                <input id="new-last" class="form-control" type="text" @bind="NewLastName" />
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label" for="new-email">Email</label>
+                <input id="new-email" class="form-control" type="email" @bind="NewEmail" />
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label" for="new-phone">Phone number</label>
+                <input id="new-phone" class="form-control" type="text" @bind="NewPhone" />
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-sm-4">
+                <label class="form-label" for="new-profession">Profession</label>
+                <select id="new-profession" class="form-select" @bind="NewProfessionId">
+                    <option value="@Guid.Empty" disabled selected>Select a profession…</option>
+                    @foreach (var profession in Professions)
+                    {
+                        <option value="@profession.VanityId">@profession.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="new-salon">Salon</label>
+                <select id="new-salon" class="form-select" @bind="NewSalonId">
+                    <option value="@Guid.Empty" disabled selected>Select a salon…</option>
+                    @foreach (var salon in Salons)
+                    {
+                        <option value="@salon.VanityId">@salon.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-4 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Profession</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in Members)
+            {
+                <tr>
+                    <td>@member.FirstName @member.LastName</td>
+                    <td>@member.ProfessionName</td>
+                    <td>@member.Email</td>
+                    <td>@member.PhoneNumber</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(member)" disabled="@Busy">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private readonly List<StaffMemberResponse> Members = new();
+    private readonly List<ProfessionResponse> Professions = new();
+    private readonly List<SalonResponse> Salons = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+
+    private string NewFirstName = string.Empty;
+    private string NewLastName = string.Empty;
+    private string NewEmail = string.Empty;
+    private string NewPhone = string.Empty;
+    private Guid NewProfessionId;
+    private Guid NewSalonId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (members, error1) = await RunAsync(() => StaffApi.ListStaffMembersAsync());
+        var (professions, error2) = await RunAsync(() => StaffApi.ListProfessionsAsync());
+        var (salons, error3) = await RunAsync(() => Tenant.ListSalonsAsync());
+
+        if (members is not null)
+        {
+            Members.AddRange(members);
+        }
+
+        if (professions is not null)
+        {
+            Professions.AddRange(professions);
+        }
+
+        if (salons is not null)
+        {
+            Salons.AddRange(salons);
+        }
+
+        Error = new[] { error1, error2, error3 }.FirstOrDefault(ex => ex is not null)?.Message;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewFirstName) || string.IsNullOrWhiteSpace(NewLastName))
+        {
+            Error = "First and last name are required.";
+            return;
+        }
+
+        var at = NewEmail.IndexOf('@');
+        if (at < 1 || NewEmail.IndexOf('.', at) < 0)
+        {
+            Error = "Enter a valid email address.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NewPhone))
+        {
+            Error = "Phone number is required.";
+            return;
+        }
+
+        if (NewProfessionId == Guid.Empty)
+        {
+            Error = "Select a profession.";
+            return;
+        }
+
+        if (NewSalonId == Guid.Empty)
+        {
+            Error = "Select a salon.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => StaffApi.CreateStaffMemberAsync(new CreateStaffMemberRequest(
+            NewFirstName.Trim(),
+            NewLastName.Trim(),
+            NewEmail.Trim(),
+            NewPhone.Trim(),
+            NewProfessionId,
+            null,
+            null,
+            NewSalonId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewFirstName = string.Empty;
+        NewLastName = string.Empty;
+        NewEmail = string.Empty;
+        NewPhone = string.Empty;
+        NewProfessionId = Guid.Empty;
+        NewSalonId = Guid.Empty;
+        Notice = "Staff member created.";
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(StaffMemberResponse member)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete staff member '{member.FirstName} {member.LastName}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => StaffApi.DeleteStaffMemberAsync(member.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Staff member deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (members, error) = await RunAsync(() => StaffApi.ListStaffMembersAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Members.Clear();
+        if (members is not null)
+        {
+            Members.AddRange(members);
+        }
+    }
+}

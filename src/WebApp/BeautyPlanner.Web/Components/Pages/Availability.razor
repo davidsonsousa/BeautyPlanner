@@ -1,0 +1,297 @@
+@page "/availability"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOrStaff)]
+@inherits AuthorizedPageBase
+@inject StaffClient StaffApi
+@inject IJSRuntime JS
+
+<PageTitle>Availability</PageTitle>
+
+<h1>Availability periods</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Add availability period</h2>
+        <div class="row g-2">
+            <div class="col-sm-3">
+                <label class="form-label" for="avail-staff">Staff member</label>
+                <select id="avail-staff" class="form-select" @bind="NewStaffId">
+                    <option value="@Guid.Empty" disabled selected>Select a staff member…</option>
+                    @foreach (var member in Members)
+                    {
+                        <option value="@member.VanityId">@member.FirstName @member.LastName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="avail-day">Day</label>
+                <select id="avail-day" class="form-select" @bind="NewDayOfWeek">
+                    @foreach (var day in Days)
+                    {
+                        <option value="@day">@day.ToString()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="avail-start">Starts</label>
+                <input id="avail-start" class="form-control" type="time" @bind="NewStartTime" />
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="avail-end">Ends</label>
+                <input id="avail-end" class="form-control" type="time" @bind="NewEndTime" />
+            </div>
+            <div class="col-sm-3 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Add period</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Members.Count == 0)
+{
+    <p class="text-muted">No staff members yet — add a staff member first.</p>
+}
+else
+{
+    @foreach (var member in Members)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 card-title">@member.FirstName @member.LastName</h2>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Day</th>
+                                <th>Starts</th>
+                                <th>Ends</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var period in Periods[member.VanityId])
+                            {
+                                <tr>
+                                    @if (EditingVanityId == period.VanityId)
+                                    {
+                                        <td>
+                                            <select class="form-select" @bind="EditDayOfWeek">
+                                                @foreach (var day in Days)
+                                                {
+                                                    <option value="@day">@day.ToString()</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input class="form-control" type="time" @bind="EditStartTime" />
+                                        </td>
+                                        <td>
+                                            <input class="form-control" type="time" @bind="EditEndTime" />
+                                        </td>
+                                        <td class="text-end">
+                                            <button class="btn btn-sm btn-primary" @onclick="SaveAsync" disabled="@Busy">Save</button>
+                                            <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEdit" disabled="@Busy">Cancel</button>
+                                        </td>
+                                    }
+                                    else
+                                    {
+                                        <td>@period.DayOfWeek.ToString()</td>
+                                        <td>@FormatTime(period.StartTime)</td>
+                                        <td>@FormatTime(period.EndTime)</td>
+                                        <td class="text-end">
+                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEditing(member.VanityId, period)" disabled="@Busy">Edit</button>
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(period)" disabled="@Busy">Delete</button>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Periods[member.VanityId].Count == 0)
+                {
+                    <p class="text-muted mt-2 mb-0">No availability periods yet.</p>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private static readonly DayOfWeek[] Days =
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+
+    private readonly List<StaffMemberResponse> Members = new();
+    private readonly Dictionary<Guid, List<AvailabilityPeriodResponse>> Periods = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+
+    private Guid NewStaffId;
+    private DayOfWeek NewDayOfWeek = DayOfWeek.Monday;
+    private TimeOnly NewStartTime = new(9, 0);
+    private TimeOnly NewEndTime = new(10, 0);
+
+    private Guid? EditingVanityId;
+    private Guid EditingStaffId;
+    private DayOfWeek EditDayOfWeek;
+    private TimeOnly EditStartTime = new(9, 0);
+    private TimeOnly EditEndTime = new(10, 0);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private static string FormatTime(TimeSpan time) => time.ToString(@"hh\:mm");
+
+    private async Task ReloadAsync()
+    {
+        Busy = true;
+        var (members, error) = await RunAsync(() => StaffApi.ListStaffMembersAsync());
+        if (error is not null)
+        {
+            Busy = false;
+            Error = error.Message;
+            return;
+        }
+
+        Members.Clear();
+        if (members is not null)
+        {
+            Members.AddRange(members);
+        }
+
+        var loads = Members
+            .Select(async member =>
+            {
+                var (list, listError) = await RunAsync(() => StaffApi.ListAvailabilityPeriodsAsync(member.VanityId));
+                Periods[member.VanityId] = list ?? new List<AvailabilityPeriodResponse>();
+                return listError;
+            })
+            .ToList();
+
+        var loadErrors = (await Task.WhenAll(loads)).Where(ex => ex is not null).Select(ex => ex!).ToList();
+        Busy = false;
+
+        if (loadErrors.Count > 0)
+        {
+            Error = loadErrors[0].Message;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (NewStaffId == Guid.Empty)
+        {
+            Error = "Select a staff member.";
+            return;
+        }
+
+        if (NewEndTime <= NewStartTime)
+        {
+            Error = "The end time must be after the start time.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => StaffApi.CreateAvailabilityPeriodAsync(
+            NewStaffId,
+            new CreateAvailabilityPeriodRequest(NewDayOfWeek, NewStartTime.ToTimeSpan(), NewEndTime.ToTimeSpan())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewStaffId = Guid.Empty;
+        NewDayOfWeek = DayOfWeek.Monday;
+        NewStartTime = new(9, 0);
+        NewEndTime = new(10, 0);
+        Notice = "Availability period added.";
+        await ReloadAsync();
+    }
+
+    private void StartEditing(Guid staffId, AvailabilityPeriodResponse period)
+    {
+        EditingVanityId = period.VanityId;
+        EditingStaffId = staffId;
+        EditDayOfWeek = period.DayOfWeek;
+        EditStartTime = TimeOnly.FromTimeSpan(period.StartTime);
+        EditEndTime = TimeOnly.FromTimeSpan(period.EndTime);
+    }
+
+    private void CancelEdit()
+    {
+        EditingVanityId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (EditEndTime <= EditStartTime)
+        {
+            Error = "The end time must be after the start time.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => StaffApi.UpdateAvailabilityPeriodAsync(
+            new UpdateAvailabilityPeriodRequest(EditingVanityId!.Value, EditDayOfWeek, EditStartTime.ToTimeSpan(), EditEndTime.ToTimeSpan(), EditingStaffId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Availability period updated.";
+        CancelEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(AvailabilityPeriodResponse period)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Delete this availability period?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => StaffApi.DeleteAvailabilityPeriodAsync(period.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Availability period deleted.";
+        await ReloadAsync();
+    }
+}

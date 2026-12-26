@@ -1,0 +1,250 @@
+@page "/my-bookings"
+@using BeautyPlanner.Shared.Domain.Enums
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.Authenticated)]
+@inherits AuthorizedPageBase
+@inject IdentityClient IdentityApi
+@inject BookingClient BookingApi
+@inject StaffClient StaffApi
+@inject CatalogClient CatalogApi
+@inject IJSRuntime JS
+
+<PageTitle>My bookings</PageTitle>
+
+<h1>My bookings</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Book a treatment</h2>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-4">
+                <label class="form-label" for="my-treatment">Treatment</label>
+                <select id="my-treatment" class="form-select" @bind="NewTreatmentId">
+                    <option value="@Guid.Empty" disabled selected>Select a treatment…</option>
+                    @foreach (var treatment in Treatments)
+                    {
+                        <option value="@treatment.VanityId">@treatment.Name (@treatment.Price.ToString("0.00"))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="my-staff">Staff member</label>
+                <select id="my-staff" class="form-select" @bind="NewStaffId">
+                    <option value="@Guid.Empty" disabled selected>Select a staff member…</option>
+                    @foreach (var member in Members)
+                    {
+                        <option value="@member.VanityId">@member.FirstName @member.LastName</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-sm-4">
+                <label class="form-label" for="my-start">Start</label>
+                <input id="my-start" class="form-control" type="datetime-local" @bind="NewStart" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="my-end">End</label>
+                <input id="my-end" class="form-control" type="datetime-local" @bind="NewEnd" />
+            </div>
+            <div class="col-sm-4 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Book</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 card-title">Your bookings</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Staff</th>
+                        <th>Treatment</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var appointment in Appointments)
+                    {
+                        <tr>
+                            <td>@appointment.Period.StartTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@appointment.Period.EndTime.ToString("HH:mm")</td>
+                            <td>@StaffName(appointment.StaffMemberId)</td>
+                            <td>@TreatmentName(appointment.TreatmentId)</td>
+                            <td>@appointment.Status.ToString()</td>
+                            <td class="text-end">
+                                @if (appointment.Status is AppointmentStatus.Created or AppointmentStatus.Confirmed)
+                                {
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => CancelAsync(appointment)" disabled="@Busy">Cancel</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Appointments.Count == 0)
+        {
+            <p class="text-muted mt-2 mb-0">You have no bookings yet.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<AppointmentResponse> Appointments = new();
+    private readonly List<StaffMemberResponse> Members = new();
+    private readonly List<TreatmentResponse> Treatments = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+    private Guid OwnId;
+
+    private Guid NewTreatmentId;
+    private Guid NewStaffId;
+    private DateTime NewStart = DateTime.Today.AddDays(1);
+    private DateTime NewEnd = DateTime.Today.AddDays(1).AddHours(1);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (me, errorMe) = await RunAsync(() => IdentityApi.GetMeAsync());
+        if (me is null)
+        {
+            Error = errorMe?.Message ?? "Could not load your profile.";
+            return;
+        }
+
+        OwnId = me.VanityId;
+
+        var (members, error1) = await RunAsync(() => StaffApi.ListStaffMembersAsync());
+        var (treatments, error2) = await RunAsync(() => CatalogApi.ListTreatmentsAsync());
+        var (bookings, error3) = await RunAsync(() => BookingApi.ListByClientAsync(OwnId));
+
+        if (members is not null)
+        {
+            Members.AddRange(members);
+        }
+
+        if (treatments is not null)
+        {
+            Treatments.AddRange(treatments);
+        }
+
+        if (bookings is not null)
+        {
+            Appointments.AddRange(bookings);
+        }
+
+        Error = new[] { error1, error2, error3 }.FirstOrDefault(ex => ex is not null)?.Message;
+    }
+
+    private string StaffName(Guid id) =>
+        Members.FirstOrDefault(m => m.VanityId == id) is { } m ? $"{m.FirstName} {m.LastName}" : id.ToString();
+
+    private string TreatmentName(Guid id) =>
+        Treatments.FirstOrDefault(t => t.VanityId == id) is { } t ? t.Name : id.ToString();
+
+    private async Task CreateAsync()
+    {
+        if (NewTreatmentId == Guid.Empty)
+        {
+            Error = "Select a treatment.";
+            return;
+        }
+
+        if (NewStaffId == Guid.Empty)
+        {
+            Error = "Select a staff member.";
+            return;
+        }
+
+        if (NewEnd <= NewStart)
+        {
+            Error = "The end time must be after the start time.";
+            return;
+        }
+
+        var treatment = Treatments.First(t => t.VanityId == NewTreatmentId);
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => BookingApi.CreateAsync(new CreateAppointmentRequest(
+            new TimeRange(NewStart, NewEnd),
+            AppointmentStatus.Created,
+            OwnId,
+            NewStaffId,
+            NewTreatmentId,
+            treatment.SalonId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewTreatmentId = Guid.Empty;
+        NewStaffId = Guid.Empty;
+        NewStart = DateTime.Today.AddDays(1);
+        NewEnd = NewStart.AddHours(1);
+        Notice = "Booking created.";
+        await ReloadAsync();
+    }
+
+    private async Task CancelAsync(AppointmentResponse appointment)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Cancel this booking?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => BookingApi.CancelByClientAsync(appointment.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Booking canceled.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (bookings, error) = await RunAsync(() => BookingApi.ListByClientAsync(OwnId));
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Appointments.Clear();
+        if (bookings is not null)
+        {
+            Appointments.AddRange(bookings);
+        }
+    }
+}

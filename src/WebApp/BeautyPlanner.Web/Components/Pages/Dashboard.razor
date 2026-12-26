@@ -1,0 +1,117 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.Authenticated)]
+@inherits AuthorizedPageBase
+@inject AuthenticationStateProvider AuthStateProvider
+@inject CatalogClient Catalog
+@inject StaffClient Staff
+@inject ClientsClient Clients
+@inject BookingClient Booking
+
+<PageTitle>Dashboard</PageTitle>
+
+<h1>Dashboard</h1>
+<p>Welcome back, <strong>@Username</strong> (@RolesText).</p>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+
+@if (IsAdminOrStaff)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card text-bg-light"><div class="card-body">
+                <h2 class="h6 text-secondary">Treatments</h2>
+                <p class="display-6 mb-0">@Treatments</p>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card text-bg-light"><div class="card-body">
+                <h2 class="h6 text-secondary">Staff members</h2>
+                <p class="display-6 mb-0">@StaffMembers</p>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card text-bg-light"><div class="card-body">
+                <h2 class="h6 text-secondary">Clients</h2>
+                <p class="display-6 mb-0">@ClientsCount</p>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card text-bg-light"><div class="card-body">
+                <h2 class="h6 text-secondary">Appointments</h2>
+                <p class="display-6 mb-0">@Appointments</p>
+            </div></div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-secondary">
+        Book and manage your own appointments from the <a href="/my-bookings">My Bookings</a> page.
+    </div>
+}
+
+<div class="mb-4">
+    <h2 class="h5">Quick links</h2>
+    <ul class="list-inline">
+        <li class="list-inline-item"><a href="/my-bookings">My Bookings</a></li>
+        <li class="list-inline-item"><a href="/profile">Profile</a></li>
+        @if (IsAdminOrStaff)
+        {
+            <li class="list-inline-item"><a href="/bookings">Bookings</a></li>
+            <li class="list-inline-item"><a href="/catalog">Catalog</a></li>
+        }
+        @if (IsAdmin)
+        {
+            <li class="list-inline-item"><a href="/users">Users</a></li>
+            <li class="list-inline-item"><a href="/tenants">Tenants</a></li>
+            <li class="list-inline-item"><a href="/salons">Salons</a></li>
+        }
+    </ul>
+</div>
+
+@code {
+    private string Username = "…";
+    private string RolesText = "…";
+    private bool IsAdmin;
+    private bool IsAdminOrStaff;
+    private string Treatments = "–";
+    private string StaffMembers = "–";
+    private string ClientsCount = "–";
+    private string Appointments = "–";
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        Username = state.User?.Identity?.Name ?? "…";
+        var roles = state.User is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : state.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        IsAdmin = roles.Contains(Roles.Admin);
+        IsAdminOrStaff = IsAdmin || roles.Contains(Roles.Staff);
+        RolesText = roles.Count > 0 ? string.Join(", ", roles) : "no role";
+
+        if (!IsAdminOrStaff)
+        {
+            return;
+        }
+
+        var (treatments, error1) = await RunAsync(() => Catalog.ListTreatmentsAsync());
+        Treatments = error1 is null && treatments is not null ? treatments.Count.ToString() : "–";
+
+        var (staff, error2) = await RunAsync(() => Staff.ListStaffMembersAsync());
+        StaffMembers = error2 is null && staff is not null ? staff.Count.ToString() : "–";
+
+        var (clients, error3) = await RunAsync(() => Clients.ListAsync());
+        ClientsCount = error3 is null && clients is not null ? clients.Count.ToString() : "–";
+
+        var (appointments, error4) = await RunAsync(() => Booking.ListAsync());
+        Appointments = error4 is null && appointments is not null ? appointments.Count.ToString() : "–";
+
+        Error = new[] { error1, error2, error3, error4 }.FirstOrDefault(ex => ex is not null)?.Message;
+    }
+}

@@ -1,0 +1,112 @@
+@page "/profile"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.Authenticated)]
+@inherits AuthorizedPageBase
+@inject IdentityClient Identity
+
+<PageTitle>Profile</PageTitle>
+
+<h1>Profile</h1>
+
+@if (Me is not null)
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 card-title">Signed in as</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Username</dt>
+                <dd class="col-sm-9">@Me.Username</dd>
+                <dt class="col-sm-3">Email</dt>
+                <dd class="col-sm-9">@Me.Email</dd>
+                <dt class="col-sm-3">Roles</dt>
+                <dd class="col-sm-9">@(Me.Roles.Count > 0 ? string.Join(", ", Me.Roles) : "—")</dd>
+            </dl>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 card-title">Change password</h2>
+
+        @if (Error is not null)
+        {
+            <div class="alert alert-danger">@Error</div>
+        }
+        @if (Success is not null)
+        {
+            <div class="alert alert-success">@Success</div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label" for="current">Current password</label>
+            <input id="current" class="form-control" type="password" autocomplete="current-password" @bind="Form.CurrentPassword" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="new">New password</label>
+            <input id="new" class="form-control" type="password" autocomplete="new-password" @bind="Form.NewPassword" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="confirm">Confirm new password</label>
+            <input id="confirm" class="form-control" type="password" autocomplete="new-password" @bind="Form.ConfirmNewPassword" />
+        </div>
+
+        <button class="btn btn-primary" @onclick="SubmitAsync" disabled="@Busy">
+            @(Busy ? "Updating…" : "Change password")
+        </button>
+    </div>
+</div>
+
+@code {
+    private UserResponse? Me;
+    private ChangePasswordFormModel Form { get; set; } = new();
+    private string? Error;
+    private string? Success;
+    private bool Busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        var (me, error) = await RunAsync(() => Identity.GetMeAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Me = me;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!Form.Validate(out var errors))
+        {
+            Error = string.Join(" ", errors);
+            Success = null;
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Success = null;
+
+        var result = await AuthService.ChangePasswordAsync(Form.CurrentPassword, Form.NewPassword);
+        if (result.Succeeded)
+        {
+            Success = "Password updated.";
+            Form = new ChangePasswordFormModel();
+        }
+        else
+        {
+            Error = result.Error ?? "Could not change the password.";
+        }
+
+        Busy = false;
+    }
+}

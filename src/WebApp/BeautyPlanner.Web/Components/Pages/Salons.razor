@@ -1,0 +1,401 @@
+@page "/salons"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOnly)]
+@inherits AuthorizedPageBase
+@inject TenantClient Tenant
+@inject IJSRuntime JS
+
+<PageTitle>Salons</PageTitle>
+
+<h1>Salons</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Create salon</h2>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-4">
+                <label class="form-label" for="new-name">Name</label>
+                <input id="new-name" class="form-control" type="text" @bind="NewName" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="new-description">Description</label>
+                <input id="new-description" class="form-control" type="text" @bind="NewDescription" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="new-tenant">Tenant</label>
+                <select id="new-tenant" class="form-select" @bind="NewTenantId">
+                    <option value="@Guid.Empty" disabled selected>Select a tenant…</option>
+                    @foreach (var tenant in Tenants)
+                    {
+                        <option value="@tenant.VanityId">@tenant.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-6">
+                <label class="form-label" for="new-email">Email</label>
+                <input id="new-email" class="form-control" type="email" @bind="NewEmail" />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="new-phone">Phone number</label>
+                <input id="new-phone" class="form-control" type="text" @bind="NewPhone" />
+            </div>
+        </div>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-4">
+                <label class="form-label" for="new-line1">Address line 1</label>
+                <input id="new-line1" class="form-control" type="text" @bind="NewLine1" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="new-line2">Address line 2</label>
+                <input id="new-line2" class="form-control" type="text" @bind="NewLine2" />
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="new-postal">Postal code</label>
+                <input id="new-postal" class="form-control" type="text" @bind="NewPostal" />
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="new-city">City</label>
+                <input id="new-city" class="form-control" type="text" @bind="NewCity" />
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="new-state">State / Province</label>
+                <input id="new-state" class="form-control" type="text" @bind="NewState" />
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="new-country">Country</label>
+                <input id="new-country" class="form-control" type="text" @bind="NewCountry" />
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-sm-12 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Tenant</th>
+                <th>Description</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var salon in Salons_)
+            {
+                <tr>
+                    <td>
+                        @if (EditingId == salon.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditName" />
+                        }
+                        else
+                        {
+                            @salon.Name
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == salon.VanityId)
+                        {
+                            <select class="form-select form-select-sm" @bind="EditTenantId">
+                                <option value="@Guid.Empty" disabled selected>Select a tenant…</option>
+                                @foreach (var tenant in Tenants)
+                                {
+                                    <option value="@tenant.VanityId">@(tenant.Name) (@tenant.VanityId)</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <span class="text-secondary small">—</span>
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == salon.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditDescription" />
+                        }
+                        else
+                        {
+                            @(salon.Description ?? "—")
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == salon.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="email" @bind="EditEmail" />
+                        }
+                        else
+                        {
+                            @salon.Email
+                        }
+                    </td>
+                    <td>
+                        @if (EditingId == salon.VanityId)
+                        {
+                            <input class="form-control form-control-sm" type="text" @bind="EditPhone" />
+                        }
+                        else
+                        {
+                            @salon.PhoneNumber
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (EditingId == salon.VanityId)
+                        {
+                            <button class="btn btn-sm btn-primary" @onclick="() => SaveAsync(salon)" disabled="@Busy">Save</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEdit">Cancel</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEditing(salon)">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(salon)" disabled="@Busy">Delete</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private readonly List<SalonResponse> Salons_ = new();
+    private readonly List<TenantResponse> Tenants = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+
+    // Create form
+    private string NewName = string.Empty;
+    private string? NewDescription;
+    private Guid NewTenantId;
+    private string NewEmail = string.Empty;
+    private string NewPhone = string.Empty;
+    private string NewLine1 = string.Empty;
+    private string? NewLine2;
+    private string NewPostal = string.Empty;
+    private string NewCity = string.Empty;
+    private string? NewState;
+    private string NewCountry = string.Empty;
+
+    // Edit form (name, description, email, phone, tenant)
+    private Guid? EditingId;
+    private string EditName = string.Empty;
+    private string? EditDescription;
+    private string EditEmail = string.Empty;
+    private string EditPhone = string.Empty;
+    private Guid EditTenantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (salons, error1) = await RunAsync(() => Tenant.ListSalonsAsync());
+        var (tenants, error2) = await RunAsync(() => Tenant.ListTenantsAsync());
+
+        if (salons is not null)
+        {
+            Salons_.AddRange(salons);
+        }
+
+        if (tenants is not null)
+        {
+            Tenants.AddRange(tenants);
+        }
+
+        Error = new[] { error1, error2 }.FirstOrDefault(ex => ex is not null)?.Message;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewName))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        if (NewTenantId == Guid.Empty)
+        {
+            Error = "Select a tenant.";
+            return;
+        }
+
+        var at = NewEmail.IndexOf('@');
+        if (at < 1 || NewEmail.IndexOf('.', at) < 0)
+        {
+            Error = "Enter a valid email address.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(NewPhone) || string.IsNullOrWhiteSpace(NewLine1) ||
+            string.IsNullOrWhiteSpace(NewPostal) || string.IsNullOrWhiteSpace(NewCity) || string.IsNullOrWhiteSpace(NewCountry))
+        {
+            Error = "Email, phone and a full address (line 1, postal code, city, country) are required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var address = new AddressModel(
+            NewLine1.Trim(),
+            string.IsNullOrWhiteSpace(NewLine2) ? null : NewLine2.Trim(),
+            NewPostal.Trim(),
+            NewCity.Trim(),
+            string.IsNullOrWhiteSpace(NewState) ? null : NewState.Trim(),
+            NewCountry.Trim());
+
+        var (_, error) = await RunAsync(() => Tenant.CreateSalonAsync(new CreateSalonRequest(
+            NewName.Trim(),
+            string.IsNullOrWhiteSpace(NewDescription) ? null : NewDescription.Trim(),
+            NewEmail.Trim(),
+            NewPhone.Trim(),
+            address,
+            NewTenantId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewName = string.Empty;
+        NewDescription = null;
+        NewTenantId = Guid.Empty;
+        NewEmail = string.Empty;
+        NewPhone = string.Empty;
+        NewLine1 = string.Empty;
+        NewLine2 = null;
+        NewPostal = string.Empty;
+        NewCity = string.Empty;
+        NewState = null;
+        NewCountry = string.Empty;
+        Notice = "Salon created.";
+        await ReloadAsync();
+    }
+
+    private void StartEditing(SalonResponse salon)
+    {
+        EditingId = salon.VanityId;
+        EditName = salon.Name;
+        EditDescription = salon.Description;
+        EditEmail = salon.Email;
+        EditPhone = salon.PhoneNumber;
+        EditTenantId = Guid.Empty;
+    }
+
+    private void CancelEdit()
+    {
+        EditingId = null;
+        EditName = string.Empty;
+        EditDescription = null;
+        EditEmail = string.Empty;
+        EditPhone = string.Empty;
+        EditTenantId = Guid.Empty;
+    }
+
+    private async Task SaveAsync(SalonResponse salon)
+    {
+        if (string.IsNullOrWhiteSpace(EditName))
+        {
+            Error = "Name is required.";
+            return;
+        }
+
+        var at = EditEmail.IndexOf('@');
+        if (at < 1 || EditEmail.IndexOf('.', at) < 0)
+        {
+            Error = "Enter a valid email address.";
+            return;
+        }
+
+        if (EditTenantId == Guid.Empty)
+        {
+            Error = "Select the salon's tenant.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Tenant.UpdateSalonAsync(new UpdateSalonRequest(
+            salon.Id,
+            salon.VanityId,
+            EditName.Trim(),
+            string.IsNullOrWhiteSpace(EditDescription) ? null : EditDescription.Trim(),
+            EditEmail.Trim(),
+            EditPhone.Trim(),
+            salon.Address,
+            EditTenantId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Salon updated.";
+        CancelEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(SalonResponse salon)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete salon '{salon.Name}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Tenant.DeleteSalonAsync(salon.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Salon deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (salons, error) = await RunAsync(() => Tenant.ListSalonsAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Salons_.Clear();
+        if (salons is not null)
+        {
+            Salons_.AddRange(salons);
+        }
+    }
+}

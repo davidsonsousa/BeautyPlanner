@@ -1,0 +1,605 @@
+@page "/catalog"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.Authenticated)]
+@inherits AuthorizedPageBase
+@inject AuthenticationStateProvider AuthStateProvider
+@inject CatalogClient CatalogApi
+@inject TenantClient Tenant
+@inject StaffClient StaffApi
+@inject IJSRuntime JS
+
+<PageTitle>Catalog</PageTitle>
+
+<h1>Treatment catalog</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+@if (IsAdmin)
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 card-title">Create treatment category</h2>
+            <div class="row g-2">
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-cat-name">Name</label>
+                    <input id="new-cat-name" class="form-control" type="text" @bind="NewCategoryName" />
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-cat-desc">Description</label>
+                    <input id="new-cat-desc" class="form-control" type="text" @bind="NewCategoryDescription" />
+                </div>
+                <div class="col-sm-4 d-grid">
+                    <button class="btn btn-primary" @onclick="CreateCategoryAsync" disabled="@Busy">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (IsAdminOrStaff)
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 card-title">Create treatment</h2>
+            <div class="row g-2 mb-2">
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-tx-name">Name</label>
+                    <input id="new-tx-name" class="form-control" type="text" @bind="NewName" />
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-tx-desc">Description</label>
+                    <input id="new-tx-desc" class="form-control" type="text" @bind="NewDescription" />
+                </div>
+                <div class="col-sm-2">
+                    <label class="form-label" for="new-tx-price">Price</label>
+                    <input id="new-tx-price" class="form-control" type="number" step="0.01" min="0" @bind="NewPrice" />
+                </div>
+                <div class="col-sm-2">
+                    <label class="form-label" for="new-tx-duration">Duration (min)</label>
+                    <input id="new-tx-duration" class="form-control" type="number" min="1" @bind="NewDurationInMinutes" />
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-tx-salon">Salon</label>
+                    <select id="new-tx-salon" class="form-select" @bind="NewSalonId">
+                        <option value="@Guid.Empty" disabled selected>Select a salon…</option>
+                        @foreach (var salon in Salons)
+                        {
+                            <option value="@salon.VanityId">@salon.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-tx-profession">Profession</label>
+                    <select id="new-tx-profession" class="form-select" @bind="NewProfessionId">
+                        <option value="@Guid.Empty" disabled selected>Select a profession…</option>
+                        @foreach (var profession in Professions)
+                        {
+                            <option value="@profession.VanityId">@profession.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label" for="new-tx-category">Category</label>
+                    <select id="new-tx-category" class="form-select" @bind="NewCategoryId">
+                        <option value="@Guid.Empty" disabled selected>Select a category…</option>
+                        @foreach (var category in Categories)
+                        {
+                            <option value="@category.VanityId">@category.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="d-grid col-sm-4 mt-2">
+                <button class="btn btn-primary" @onclick="CreateTreatmentAsync" disabled="@Busy">Create</button>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Treatments</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Duration</th>
+                        @if (IsAdminOrStaff)
+                        {
+                            <th class="text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var treatment in Treatments)
+                    {
+                        <tr>
+                            @if (EditingTreatmentId == treatment.VanityId)
+                            {
+                                <td>
+                                    <input class="form-control" type="text" @bind="EditName" />
+                                </td>
+                                <td>
+                                    <input class="form-control" type="text" @bind="EditDescription" />
+                                </td>
+                                <td>
+                                    <select class="form-select" @bind="EditCategoryId">
+                                        @foreach (var category in Categories)
+                                        {
+                                            <option value="@category.VanityId">@category.Name</option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input class="form-control" type="number" step="0.01" min="0" @bind="EditPrice" />
+                                </td>
+                                <td>
+                                    <input class="form-control" type="number" min="1" @bind="EditDurationInMinutes" />
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-primary" @onclick="() => SaveTreatmentAsync(treatment)" disabled="@Busy">Save</button>
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="CancelTreatmentEdit" disabled="@Busy">Cancel</button>
+                                </td>
+                            }
+                            else
+                            {
+                                <td>@treatment.Name</td>
+                                <td>@(treatment.Description ?? string.Empty)</td>
+                                <td>@treatment.TreatmentCategory</td>
+                                <td>@treatment.Price.ToString("0.00")</td>
+                                <td>@treatment.DurationInMinutes min</td>
+                                @if (IsAdminOrStaff)
+                                {
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => StartTreatmentEditing(treatment)" disabled="@Busy">Edit</button>
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteTreatmentAsync(treatment)" disabled="@Busy">Delete</button>
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Treatments.Count == 0)
+        {
+            <p class="text-muted mt-2 mb-0">No treatments yet.</p>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 card-title">Treatment categories</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Description</th>
+                        @if (IsAdmin)
+                        {
+                            <th class="text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in Categories)
+                    {
+                        <tr>
+                            @if (EditingCategoryId == category.VanityId)
+                            {
+                                <td>
+                                    <input class="form-control" type="text" @bind="EditCategoryName" />
+                                </td>
+                                <td>
+                                    <input class="form-control" type="text" @bind="EditCategoryDescription" />
+                                </td>
+                                @if (IsAdmin)
+                                {
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-primary" @onclick="() => SaveCategoryAsync(category)" disabled="@Busy">Save</button>
+                                        <button class="btn btn-sm btn-outline-secondary" @onclick="CancelCategoryEdit" disabled="@Busy">Cancel</button>
+                                    </td>
+                                }
+                            }
+                            else
+                            {
+                                <td>@category.Name</td>
+                                <td>@(category.Description ?? string.Empty)</td>
+                                @if (IsAdmin)
+                                {
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => StartCategoryEditing(category)" disabled="@Busy">Edit</button>
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCategoryAsync(category)" disabled="@Busy">Delete</button>
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Categories.Count == 0)
+        {
+            <p class="text-muted mt-2 mb-0">No treatment categories yet.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<TreatmentResponse> Treatments = new();
+    private readonly List<TreatmentCategoryResponse> Categories = new();
+    private readonly List<ProfessionResponse> Professions = new();
+    private readonly List<SalonResponse> Salons = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+    private bool IsAdmin;
+    private bool IsAdminOrStaff;
+
+    // Category create form
+    private string NewCategoryName = string.Empty;
+    private string NewCategoryDescription = string.Empty;
+
+    // Treatment create form
+    private string NewName = string.Empty;
+    private string NewDescription = string.Empty;
+    private decimal NewPrice;
+    private int NewDurationInMinutes = 30;
+    private Guid NewSalonId;
+    private Guid NewProfessionId;
+    private Guid NewCategoryId;
+
+    // Treatment edit form
+    private Guid? EditingTreatmentId;
+    private string EditName = string.Empty;
+    private string EditDescription = string.Empty;
+    private decimal EditPrice;
+    private int EditDurationInMinutes = 30;
+    private Guid EditCategoryId;
+
+    // Category edit form
+    private Guid? EditingCategoryId;
+    private string EditCategoryName = string.Empty;
+    private string EditCategoryDescription = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        var roles = state.User is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : state.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        IsAdmin = roles.Contains(Roles.Admin);
+        IsAdminOrStaff = IsAdmin || roles.Contains(Roles.Staff);
+
+        var (treatments, error1) = await RunAsync(() => CatalogApi.ListTreatmentsAsync());
+        var (categories, error2) = await RunAsync(() => CatalogApi.ListCategoriesAsync());
+        var (professions, error3) = IsAdminOrStaff
+            ? await RunAsync(() => StaffApi.ListProfessionsAsync())
+            : (new List<ProfessionResponse>(), (Exception?)null);
+        var (salons, error4) = IsAdminOrStaff
+            ? await RunAsync(() => Tenant.ListSalonsAsync())
+            : (new List<SalonResponse>(), (Exception?)null);
+
+        if (treatments is not null)
+        {
+            Treatments.AddRange(treatments);
+        }
+
+        if (categories is not null)
+        {
+            Categories.AddRange(categories);
+        }
+
+        if (professions is not null)
+        {
+            Professions.AddRange(professions);
+        }
+
+        if (salons is not null)
+        {
+            Salons.AddRange(salons);
+        }
+
+        Error = new[] { error1, error2, error3, error4 }.FirstOrDefault(ex => ex is not null)?.Message;
+    }
+
+    private async Task CreateCategoryAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewCategoryName))
+        {
+            Error = "A category name is required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => CatalogApi.CreateCategoryAsync(
+            new CreateTreatmentCategoryRequest(NewCategoryName.Trim(), string.IsNullOrWhiteSpace(NewCategoryDescription) ? null : NewCategoryDescription.Trim())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewCategoryName = string.Empty;
+        NewCategoryDescription = string.Empty;
+        Notice = "Category created.";
+        await ReloadAsync();
+    }
+
+    private async Task CreateTreatmentAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewName))
+        {
+            Error = "A treatment name is required.";
+            return;
+        }
+
+        if (NewPrice <= 0)
+        {
+            Error = "Enter a price greater than zero.";
+            return;
+        }
+
+        if (NewDurationInMinutes <= 0)
+        {
+            Error = "Enter a duration in minutes greater than zero.";
+            return;
+        }
+
+        if (NewSalonId == Guid.Empty)
+        {
+            Error = "Select a salon.";
+            return;
+        }
+
+        if (NewProfessionId == Guid.Empty)
+        {
+            Error = "Select a profession.";
+            return;
+        }
+
+        if (NewCategoryId == Guid.Empty)
+        {
+            Error = "Select a category.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => CatalogApi.CreateTreatmentAsync(new CreateTreatmentRequest(
+            NewName.Trim(),
+            string.IsNullOrWhiteSpace(NewDescription) ? null : NewDescription.Trim(),
+            NewPrice,
+            NewDurationInMinutes,
+            NewSalonId,
+            NewProfessionId,
+            NewCategoryId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewName = string.Empty;
+        NewDescription = string.Empty;
+        NewPrice = 0;
+        NewDurationInMinutes = 30;
+        NewSalonId = Guid.Empty;
+        NewProfessionId = Guid.Empty;
+        NewCategoryId = Guid.Empty;
+        Notice = "Treatment created.";
+        await ReloadAsync();
+    }
+
+    private void StartTreatmentEditing(TreatmentResponse treatment)
+    {
+        EditingTreatmentId = treatment.VanityId;
+        EditName = treatment.Name;
+        EditDescription = treatment.Description ?? string.Empty;
+        EditPrice = treatment.Price;
+        EditDurationInMinutes = treatment.DurationInMinutes;
+        EditCategoryId = Categories.FirstOrDefault(c => c.Name == treatment.TreatmentCategory)?.VanityId ?? Guid.Empty;
+    }
+
+    private void CancelTreatmentEdit()
+    {
+        EditingTreatmentId = null;
+    }
+
+    private async Task SaveTreatmentAsync(TreatmentResponse treatment)
+    {
+        if (string.IsNullOrWhiteSpace(EditName))
+        {
+            Error = "A treatment name is required.";
+            return;
+        }
+
+        if (EditPrice <= 0)
+        {
+            Error = "Enter a price greater than zero.";
+            return;
+        }
+
+        if (EditDurationInMinutes <= 0)
+        {
+            Error = "Enter a duration in minutes greater than zero.";
+            return;
+        }
+
+        if (EditCategoryId == Guid.Empty)
+        {
+            Error = "Select a category.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => CatalogApi.UpdateTreatmentAsync(new UpdateTreatmentRequest(
+            treatment.Id,
+            treatment.VanityId,
+            EditName.Trim(),
+            string.IsNullOrWhiteSpace(EditDescription) ? null : EditDescription.Trim(),
+            EditPrice,
+            EditDurationInMinutes,
+            treatment.ProfessionId,
+            EditCategoryId)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Treatment updated.";
+        CancelTreatmentEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteTreatmentAsync(TreatmentResponse treatment)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete treatment '{treatment.Name}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => CatalogApi.DeleteTreatmentAsync(treatment.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Treatment deleted.";
+        await ReloadAsync();
+    }
+
+    private void StartCategoryEditing(TreatmentCategoryResponse category)
+    {
+        EditingCategoryId = category.VanityId;
+        EditCategoryName = category.Name;
+        EditCategoryDescription = category.Description ?? string.Empty;
+    }
+
+    private void CancelCategoryEdit()
+    {
+        EditingCategoryId = null;
+    }
+
+    private async Task SaveCategoryAsync(TreatmentCategoryResponse category)
+    {
+        if (string.IsNullOrWhiteSpace(EditCategoryName))
+        {
+            Error = "A category name is required.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => CatalogApi.UpdateCategoryAsync(new UpdateTreatmentCategoryRequest(
+            category.Id,
+            category.VanityId,
+            EditCategoryName.Trim(),
+            string.IsNullOrWhiteSpace(EditCategoryDescription) ? null : EditCategoryDescription.Trim())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Category updated.";
+        CancelCategoryEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteCategoryAsync(TreatmentCategoryResponse category)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete category '{category.Name}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => CatalogApi.DeleteCategoryAsync(category.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = "Category deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (treatments, error1) = await RunAsync(() => CatalogApi.ListTreatmentsAsync());
+        var (categories, error2) = await RunAsync(() => CatalogApi.ListCategoriesAsync());
+
+        Treatments.Clear();
+        if (treatments is not null)
+        {
+            Treatments.AddRange(treatments);
+        }
+
+        Categories.Clear();
+        if (categories is not null)
+        {
+            Categories.AddRange(categories);
+        }
+
+        if (error1 is not null)
+        {
+            Error = error1.Message;
+            return;
+        }
+
+        if (error2 is not null)
+        {
+            Error = error2.Message;
+        }
+    }
+}

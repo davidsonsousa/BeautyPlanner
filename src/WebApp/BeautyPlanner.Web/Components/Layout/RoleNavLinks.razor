@@ -1,0 +1,40 @@
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<nav class="nav flex-column">
+    @foreach (var item in Items)
+    {
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="@item.Href" Match="NavLinkMatch.All">
+                @item.Label
+            </NavLink>
+        </div>
+    }
+
+    <div class="nav-item px-3">
+        <a class="nav-link" href="#" @onclick:preventDefault @onclick="SignOutAsync">
+            <span class="bi bi-box-arrow-left-nav-menu" aria-hidden="true"></span> Sign out
+        </a>
+    </div>
+</nav>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private IEnumerable<NavItem> Items { get; set; } = Array.Empty<NavItem>();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var state = await AuthState;
+        var roles = state.User is null
+            ? Array.Empty<string>()
+            : state.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value);
+        Items = RolePolicy.NavItemsForRoles(roles).ToArray();
+    }
+
+    private async Task SignOutAsync()
+    {
+        await AuthService.SignOutAsync();
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
+}

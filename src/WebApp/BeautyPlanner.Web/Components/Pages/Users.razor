@@ -1,0 +1,280 @@
+@page "/users"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Policies.AdminOnly)]
+@inherits AuthorizedPageBase
+@inject IdentityClient Identity
+@inject IJSRuntime JS
+
+<PageTitle>Users</PageTitle>
+
+<h1>Users</h1>
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger">@Error</div>
+}
+@if (Notice is not null)
+{
+    <div class="alert alert-success">@Notice</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Create user</h2>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-3">
+                <label class="form-label" for="new-username">Username</label>
+                <input id="new-username" class="form-control" type="text" @bind="NewUsername" />
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label" for="new-email">Email</label>
+                <input id="new-email" class="form-control" type="email" @bind="NewEmail" />
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label" for="new-password">Password</label>
+                <input id="new-password" class="form-control" type="password" @bind="NewPassword" />
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label" for="new-role">Role</label>
+                <select id="new-role" class="form-select" @bind="NewRole">
+                    @foreach (var role in AllRoles)
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-1 d-grid">
+                <button class="btn btn-primary" @onclick="CreateAsync" disabled="@Busy">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Roles</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Users_)
+            {
+                <tr>
+                    <td>@user.Username</td>
+                    <td>@user.Email</td>
+                    <td>
+                        @if (EditingId == user.VanityId)
+                        {
+                            <div class="form-check form-check-inline">
+                                @foreach (var role in AllRoles)
+                                {
+                                    <input id="role-@user.VanityId-@role"
+                                           class="form-check-input"
+                                           type="checkbox"
+                                           checked="@SelectedRoles.Contains(role)"
+                                           @onchange="e => ToggleRoleAsync(user.VanityId, role, e)" />
+                                    <label class="form-check-label" for="role-@user.VanityId-@role">@role</label>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            @(user.Roles.Count > 0 ? string.Join(", ", user.Roles) : "—")
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (EditingId == user.VanityId)
+                        {
+                            <button class="btn btn-sm btn-primary" @onclick="() => SaveRolesAsync(user)" disabled="@Busy">Save roles</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEdit">Cancel</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => StartEditing(user)">Roles</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(user)" disabled="@Busy">Delete</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private static readonly string[] AllRoles =
+    {
+        Roles.Admin,
+        Roles.Staff,
+        Roles.Client,
+    };
+
+    private readonly List<UserResponse> Users_ = new();
+    private bool Busy;
+    private string? Error;
+    private string? Notice;
+
+    // Create form
+    private string NewUsername = string.Empty;
+    private string NewEmail = string.Empty;
+    private string NewPassword = string.Empty;
+    private string NewRole = Roles.Client;
+
+    // Roles editing
+    private Guid? EditingId;
+    private HashSet<string> SelectedRoles = new(StringComparer.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (users, error) = await RunAsync(() => Identity.ListUsersAsync());
+        if (error is null && users is not null)
+        {
+            Users_.Clear();
+            Users_.AddRange(users);
+        }
+        else if (error is not null)
+        {
+            Error = error.Message;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (NewUsername.Trim().Length < 3)
+        {
+            Error = "Username must be at least 3 characters.";
+            return;
+        }
+
+        var at = NewEmail.IndexOf('@');
+        if (at < 1 || NewEmail.IndexOf('.', at) < 0)
+        {
+            Error = "Enter a valid email address.";
+            return;
+        }
+
+        if (NewPassword.Length < 8)
+        {
+            Error = "Password must be at least 8 characters.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var (_, error) = await RunAsync(() => Identity.CreateUserAsync(
+            new CreateUserRequest(NewUsername.Trim(), NewEmail.Trim(), NewPassword, NewRole)));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        NewUsername = string.Empty;
+        NewEmail = string.Empty;
+        NewPassword = string.Empty;
+        Notice = "User created.";
+        await ReloadAsync();
+    }
+
+    private void StartEditing(UserResponse user)
+    {
+        EditingId = user.VanityId;
+        SelectedRoles = new HashSet<string>(user.Roles, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void CancelEdit()
+    {
+        EditingId = null;
+        SelectedRoles.Clear();
+    }
+
+    private void ToggleRoleAsync(Guid userId, string role, ChangeEventArgs e)
+    {
+        var on = e.Value is true;
+        if (on)
+        {
+            SelectedRoles.Add(role);
+        }
+        else
+        {
+            SelectedRoles.Remove(role);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task SaveRolesAsync(UserResponse user)
+    {
+        if (SelectedRoles.Count == 0)
+        {
+            Error = "Assign at least one role.";
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+
+        var error = await RunAsync(() => Identity.SetUserRolesAsync(
+            user.VanityId,
+            new SetRolesRequest(SelectedRoles.OrderBy(r => AllRoles.IndexOf(r)).ToList())));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = $"Roles updated for {user.Username}.";
+        CancelEdit();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteAsync(UserResponse user)
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm", $"Delete user '{user.Username}'?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        Busy = true;
+        Error = null;
+        Notice = null;
+
+        var error = await RunAsync(() => Identity.DeleteUserAsync(user.VanityId));
+        Busy = false;
+
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Notice = $"User '{user.Username}' deleted.";
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (users, error) = await RunAsync(() => Identity.ListUsersAsync());
+        if (error is not null)
+        {
+            Error = error.Message;
+            return;
+        }
+
+        Users_.Clear();
+        if (users is not null)
+        {
+            Users_.AddRange(users);
+        }
+    }
+}

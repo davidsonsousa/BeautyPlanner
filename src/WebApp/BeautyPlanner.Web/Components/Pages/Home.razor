@@ -1,0 +1,16 @@
+﻿@page "/"
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>BeautyPlanner</PageTitle>
+
+<h1>Welcome to BeautyPlanner</h1>
+<p>Redirecting…</p>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        Navigation.NavigateTo(state.User?.Identity?.IsAuthenticated == true ? "/dashboard" : "/login", forceLoad: true);
+    }
+}

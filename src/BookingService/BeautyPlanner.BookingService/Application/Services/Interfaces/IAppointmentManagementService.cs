@@ -19,4 +19,6 @@ public interface IAppointmentManagementService
     Task<Result<AppointmentResult>> GetAppointmentAsync(Guid vanityId);
 
     Task<Result<List<AppointmentResult>>> GetAppointmentsAsync();
+
+    Task<Result<List<AppointmentResult>>> GetAppointmentsByClientAsync(Guid clientVanityId);
 }

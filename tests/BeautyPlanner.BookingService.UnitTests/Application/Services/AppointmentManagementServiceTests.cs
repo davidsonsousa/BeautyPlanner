@@ -539,4 +539,30 @@ public class AppointmentManagementServiceTests
         Assert.True(result.IsSuccess);
         Assert.Empty(result.Value);
     }
+
+    [Trait("Category", "Get")]
+    [Fact]
+    public async Task GetAppointmentsByClient_Should_ReturnOnlyThatClientsAppointments()
+    {
+        // Arrange
+        var clientId = Guid.NewGuid();
+        var otherClientId = Guid.NewGuid();
+
+        _fixture.RepositoryMock
+               .Setup(x => x.ListAsync())
+               .ReturnsAsync(new List<Appointment>
+               {
+                   new AppointmentBuilder().WithClientId(clientId).Build(),
+                   new AppointmentBuilder().WithClientId(otherClientId).Build(),
+               });
+
+        // Act
+        var result = await _fixture.Sut.GetAppointmentsByClientAsync(clientId);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value);
+        Assert.Single(result.Value);
+        Assert.Equal(clientId, result.Value[0].ClientId);
+    }
 }

@@ -139,4 +139,23 @@ public class AppointmentController : BaseController
 
         return Ok(result.Value.ToResponse());
     }
+
+    [HttpGet("client/{clientVanityId:guid}")]
+    [Authorize(Policy = Policies.Authenticated)]
+    public async Task<IActionResult> GetAppointmentsByClient(Guid clientVanityId)
+    {
+        LogInfo("GetAppointmentsByClient called for Client {clientVanityId}", clientVanityId);
+
+        var result = await _appointmentService.GetAppointmentsByClientAsync(clientVanityId);
+
+        if (!result.IsSuccess)
+        {
+            LogWarning("GetAppointmentsByClient failed: {Error}", result.Error);
+            return NotFound(new { error = result.Error });
+        }
+
+        LogInfo("Appointments retrieved successfully for Client {clientVanityId}", clientVanityId);
+
+        return Ok(result.Value.ToResponse());
+    }
 }

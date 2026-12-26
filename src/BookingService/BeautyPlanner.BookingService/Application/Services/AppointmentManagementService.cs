@@ -140,6 +140,13 @@ public class AppointmentManagementService : IAppointmentManagementService
         return Result<List<AppointmentResult>>.Success(appointment.Select(MapToResult).ToList());
     }
 
+    public async Task<Result<List<AppointmentResult>>> GetAppointmentsByClientAsync(Guid clientVanityId)
+    {
+        var appointments = await _appointmentRepository.ListAsync();
+
+        return Result<List<AppointmentResult>>.Success(appointments.Where(a => a.ClientId == clientVanityId).Select(MapToResult).ToList());
+    }
+
     private static AppointmentResult MapToResult(Appointment appointment)
     {
         return new AppointmentResult(

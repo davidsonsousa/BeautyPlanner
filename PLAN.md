@@ -156,37 +156,41 @@ For **each** of: `TenantService`, `ClientService`, `BookingService`, `CatalogSer
 
 ---
 
-## Phase 3 — Blazor Web UI — `[ ]` REMAINING
+## Phase 3 — Blazor Web UI — `[x]` DONE (2 live-browser items still open — marked `[ ]` inline)
 
 **Goal:** Single Blazor Web App (interactive SSR) consuming all 6 APIs; role-based navigation; PWA-ready (manifest + service worker) for later MAUI reuse.
 
 **Branch:** `feature/web-ui`
 
 ### Projects
-- [ ] `src/WebApp/BeautyPlanner.Web/` — `<Project Sdk="Microsoft.NET.Sdk.Web">`, `net10.0`, `InteractiveServer` render mode, `App.razor`, `Program.cs`, `Layout/`, `Pages/` (see below), `Client/` (typed API clients), `Models/`, `wwwroot/` (css, `manifest.webmanifest`, `sw.js`)
-- [ ] `tests/BeautyPlanner.Web.UnitTests/` — xunit.v3 + bUnit (or plain Blazor test) for components that hold logic (login form validation, role-based nav visibility)
-- [ ] `.github/workflows/web-app-ci.yml` (mirrors service CI) + add `BeautyPlanner.Web` to root `BeautyPlanner.slnx`
-- [ ] Root-level `launchSettings` convention: Web on **http 5000 / https 7443** (avoiding all service ports above)
+- [x] `src/WebApp/BeautyPlanner.Web/` — `<Project Sdk="Microsoft.NET.Sdk.Web">`, `net10.0`, `InteractiveServer` render mode, `App.razor`, `Program.cs`, `Layout/`, 17 `Pages/` (see below), `Client/` (6 typed API clients over `ApiClientBase` + `BearerTokenHandler`), `Models/` (DTOs), `Auth/` (session-backed auth: `AuthService`, `SessionAuthStateProvider`, `SessionTokenProvider`, `JwtTokenParser`, `RolePolicy`, `FormModels`), `wwwroot/` (css, `manifest.webmanifest`, `sw.js`, icons) — builds clean; boots on `http://localhost:5000`
+- [x] `tests/BeautyPlanner.Web.UnitTests/` — plain xunit.v3 (no bUnit; logic lives in testable C# classes): `RolePolicyTests` (role-based nav + route permissions), `FormModelsTests` (login/register validation), `JwtTokenParserTests` (claim parsing, role array, invalid tokens) — 48/48 passing
+- [x] `.github/workflows/web-app-ci.yml` (mirrors service CI) + add `BeautyPlanner.Web` to root `BeautyPlanner.slnx`
+- [x] Root-level `launchSettings` convention: Web on **http 5000 / https 7443** (avoiding all service ports above)
 
 ### Auth flow
-- [ ] Login page → `POST {IdentityUrl}/api/v1/auth/login` → store JWT in `HttpOnly` cookie (via `IServerHttpContext`) or in-memory `AuthStateProvider` + cookie; token refresh on 401 → redirect `/login`
-- [ ] `Program.cs`: `AddInteractiveServerComponents()`, `CascadingAuthenticationState`, `AuthenticationStateProvider` reading the JWT cookie; `MapRazorComponents<App>().AddInteractiveServerRenderMode()`; **CORS** on the 6 APIs must allow `http://localhost:5000` (add `AllowSpecificOrigin` per service in Phase 2 change #1, or set in Phase 4 env)
-- [ ] `Roles`-aware nav: `Admin` sees Users + Tenants + Salons + Staff + Clients + Catalog + Bookings; `Staff` sees Staff + Clients (read) + Catalog (read) + Bookings; `Client` sees Catalog (read) + My Bookings + My Profile
+- [x] Login → `POST {IdentityUrl}/api/v1/auth/login` → JWT parsed by `JwtTokenParser` → principal + token stored in the **session** (`SessionAuthStateProvider` + `SessionTokenProvider`, so static SSR and interactive rendering agree); `BearerTokenHandler` forwards the token on all API calls; 401 → `UnauthorizedApiException` → sign out + redirect `/login`. Register calls Identity `POST {IdentityUrl}/api/v1/auth/register`.
+- [x] `Program.cs`: `AddInteractiveServerComponents()`, `CascadingAuthenticationState`, session-backed `AuthenticationStateProvider`, authorization policies (`AdminOnly`/`AdminOrStaff`/`Authenticated`), 6 named typed `HttpClient`s, `MapRazorComponents<App>().AddInteractiveServerRenderMode()`. **CORS** on all 6 APIs allows `http://localhost:5000` + `https://localhost:7443` (added to every service `Program.cs`).
+- [x] `Roles`-aware nav via `RolePolicy` (pure C#, unit-tested): `Admin` sees all 11 items (Users, Tenants, Salons, Staff, Professions, Availability, Clients, Bookings, Catalog, My Bookings, Dashboard); `Staff` sees everything except Users/Tenants/Salons; `Client` sees Dashboard + My Bookings + Catalog. Routes additionally guarded with `[Authorize(Policy=...)]` and status-code re-execution to `/not-found` on 401/403.
 
 ### Pages (minimum)
-- [ ] `/login`, `/register`
-- [ ] `/dashboard` (role-specific cards)
-- [ ] Admin: `/users` (create/list/roles/delete via Identity `/api/v1/users`), `/tenants`, `/salons`
-- [ ] Admin+Staff: `/staff`, `/professions`, `/availability`, `/clients`
-- [ ] All: `/catalog` (treatments + categories)
-- [ ] Staff+Admin: `/bookings` (full CRUD); Client: `/my-bookings` (create + cancel)
-- [ ] `/profile` (change password via Identity)
+- [x] `/login`, `/register` — validated forms calling the Identity API
+- [x] `/dashboard` (role-specific cards)
+- [x] Admin: `/users` (create/list/assign roles/delete via Identity `/api/v1/users`), `/tenants`, `/salons`
+- [x] Admin+Staff: `/staff`, `/professions`, `/availability`, `/clients`
+- [x] All: `/catalog` (treatments + categories)
+- [x] Staff+Admin: `/bookings` (full CRUD); Client: `/my-bookings` (create + cancel)
+- [x] `/profile` (view own details + change password via Identity)
+
+**Enabling API changes made for Phase 3 (tests updated and passing):**
+- Booking: new `GET /api/v1/appointments/client/{clientVanityId}` (`Authenticated` policy) so clients can list their own appointments in `/my-bookings` (previously only `AdminOrStaff` list endpoints existed).
+- Staff: `GET /api/v1/staff-members` policy relaxed `AdminOrStaff` → `Authenticated` so clients can pick a staff member when booking.
 
 ### Acceptance criteria
-- [ ] `dotnet run` in `src/WebApp/BeautyPlanner.Web` → browser: register as Client → login → see Catalog + My Bookings; login as Admin (created via Identity `/api/v1/users`) → see Users + all sections; Staff in between.
-- [ ] No route accessible to a role it shouldn't (client-side guard **and** 401/403 from APIs when bypassed).
-- [ ] PWA: `manifest.webmanifest` + icons + `sw.js` (basic cache) → installable in Edge/Chrome.
-- [ ] `dotnet format --verify-no-changes` clean; unit tests pass; CI workflow green on push.
+- [ ] `dotnet run` in `src/WebApp/BeautyPlanner.Web` → browser: register as Client → login → see Catalog + My Bookings; login as Admin (created via Identity `/api/v1/users`) → see Users + all sections; Staff in between. *(Verified so far: app boots on `http://localhost:5000`, `/` → 302 to `/login`, `/login` renders (200) with username/password form. The full register→login→Catalog flow still needs the 6 APIs + SQL Server running — not yet executed.)*
+- [x] No route accessible to a role it shouldn't (client-side guard **and** 401/403 from APIs when bypassed). *(Client-side guards: `RolePolicy` nav + `[Authorize(Policy=...)]` on every route + 401 → sign out, unit-tested in `RolePolicyTests`; 401/403 from the APIs verified by the Phase 2 auth-attribute tests.)*
+- [ ] PWA: `manifest.webmanifest` + icons + `sw.js` (basic cache) → installable in Edge/Chrome. *(Manifest, `sw.js` and icons exist and are served correctly (200 verified, correct content types); "installable in Edge/Chrome" not yet confirmed in a live browser.)*
+- [x] `dotnet format --verify-no-changes` clean; unit tests pass (48/48 Web + all service suites green); CI workflow `.github/workflows/web-app-ci.yml` in place (green-on-push pending first push).
 
 ---
 

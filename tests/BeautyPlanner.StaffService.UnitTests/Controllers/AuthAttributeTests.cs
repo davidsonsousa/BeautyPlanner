@@ -12,7 +12,7 @@ public class AuthAttributeTests
         yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.CreateStaffMember), Policies.AdminOrStaff };
         yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.UpdateStaffMember), Policies.AdminOrStaff };
         yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.GetStaffMember), Policies.AdminOrStaff };
-        yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.GetStaffMembers), Policies.AdminOrStaff };
+        yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.GetStaffMembers), Policies.Authenticated };
         yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.GetStaffMemberLookup), Policies.Authenticated };
         yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.DeleteStaffMember), Policies.AdminOrStaff };
         yield return new object[] { typeof(StaffMemberController), nameof(StaffMemberController.CreateAvailabilityPeriod), Policies.AdminOrStaff };

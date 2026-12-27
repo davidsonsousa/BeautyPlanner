@@ -3,7 +3,7 @@ namespace BeautyPlanner.Web.Client;
 public static class ApiConstants
 {
     /// <summary>All service controllers are versioned; routes are prefixed with <c>v1.0/</c>.</summary>
-    public const string ApiVersion = "1.0";
+    public const string ApiVersion = "v1";
 
     public const string ClientIdentity = "identity";
     public const string ClientTenant = "tenant";

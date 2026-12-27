@@ -1,6 +1,3 @@
-@inject AuthService AuthService
-@inject NavigationManager Navigation
-
 <nav class="nav flex-column">
     @foreach (var item in Items)
     {
@@ -12,7 +9,7 @@
     }
 
     <div class="nav-item px-3">
-        <a class="nav-link" href="#" @onclick:preventDefault @onclick="SignOutAsync">
+        <a class="nav-link" href="/signout">
             <span class="bi bi-box-arrow-left-nav-menu" aria-hidden="true"></span> Sign out
         </a>
     </div>
@@ -30,11 +27,5 @@
             ? Array.Empty<string>()
             : state.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value);
         Items = RolePolicy.NavItemsForRoles(roles).ToArray();
-    }
-
-    private async Task SignOutAsync()
-    {
-        await AuthService.SignOutAsync();
-        Navigation.NavigateTo("/login", forceLoad: true);
     }
 }

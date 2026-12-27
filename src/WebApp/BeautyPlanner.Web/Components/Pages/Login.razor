@@ -1,6 +1,4 @@
 @page "/login"
-@rendermode InteractiveServer
-@inherits AuthorizedPageBase
 
 <PageTitle>Sign in</PageTitle>
 
@@ -9,52 +7,32 @@
         <h1>Sign in</h1>
         <p>Sign in to your BeautyPlanner account.</p>
 
-        @if (Error is not null)
+        @if (!string.IsNullOrWhiteSpace(Error))
         {
             <div class="alert alert-danger">@Error</div>
         }
 
-        <div class="mb-3">
-            <label class="form-label" for="username">Username</label>
-            <input id="username" class="form-control" type="text" autocomplete="username" @bind="Form.Username" />
-        </div>
+        <form method="post" action="/auth/login" @formname="login">
+            <div class="mb-3">
+                <label class="form-label" for="username">Username</label>
+                <input id="username" class="form-control" type="text" name="username" autocomplete="username" />
+            </div>
 
-        <div class="mb-3">
-            <label class="form-label" for="password">Password</label>
-            <input id="password" class="form-control" type="password" autocomplete="current-password" @bind="Form.Password" />
-        </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <input id="password" class="form-control" type="password" name="password" autocomplete="current-password" />
+            </div>
 
-        <button class="btn btn-primary" @onclick="SubmitAsync" disabled="@Busy">
-            @(Busy ? "Signing in…" : "Sign in")
-        </button>
+            <button class="btn btn-primary" type="submit">Sign in</button>
+            <AntiforgeryToken />
+        </form>
 
         <p class="mt-3 mb-0">No account? <a href="/register">Register</a></p>
     </div>
 </div>
 
 @code {
-    private LoginFormModel Form { get; set; } = new();
-    private string? Error;
-    private bool Busy;
-
-    private async Task SubmitAsync()
-    {
-        if (!Form.Validate(out var errors))
-        {
-            Error = string.Join(" ", errors);
-            return;
-        }
-
-        Busy = true;
-        Error = null;
-        var result = await AuthService.LoginAsync(Form.Username, Form.Password);
-        if (result.Succeeded)
-        {
-            Navigation.NavigateTo("/dashboard", forceLoad: true);
-            return;
-        }
-
-        Error = result.Error ?? "Sign in failed.";
-        Busy = false;
-    }
+    /// <summary>Failure reason set by the /auth/login endpoint when sign-in did not succeed.</summary>
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
 }

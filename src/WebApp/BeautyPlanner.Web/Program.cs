@@ -2,8 +2,9 @@ using BeautyPlanner.Shared.Constants;
 using BeautyPlanner.Web.Auth;
 using BeautyPlanner.Web.Client;
 using BeautyPlanner.Web.Components;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,7 @@ builder.AddServiceDefaults();
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddAntiforgery();
 
 // Session-backed authentication (Blazor Web App pattern): the principal and the bearer
 // token are stored in the session so static SSR and interactive server rendering agree.
@@ -28,6 +30,19 @@ builder.Services.AddScoped<SessionAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<SessionAuthStateProvider>());
 builder.Services.AddScoped<ITokenProvider, SessionTokenProvider>();
 builder.Services.AddScoped<AuthService>();
+
+// Authentication scheme that exposes the session-stored principal as HttpContext.User, so [Authorize]
+// policies work on plain HTTP endpoints in addition to the Blazor components; challenges redirect to
+// the sign-in form (302) and forbidden redirects to /not-found instead of surfacing a raw 401/403.
+// AddAuthentication(<name>) makes this the default scheme for both authentication and authorization.
+//
+// .NET 10 note: WebApplication auto-inserts UseAuthentication/UseAuthorization into the OUTER pipeline,
+// which runs BEFORE user middleware such as UseSession. A session-backed handler would then read an
+// unconfigured session and throw. We therefore call them explicitly in the source pipeline right after
+// UseSession (see below); doing so also sets the flags that suppress the auto-insertion.
+const string SessionAuthenticationScheme = "Session";
+builder.Services.AddAuthentication(SessionAuthenticationScheme)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthenticationScheme, _ => { });
 
 // Authorization policies (names match the APIs' [Authorize(Policy = ...)] attributes).
 builder.Services.AddAuthorization(options =>
@@ -63,14 +78,62 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// 404 = unknown route; 401/403 = a page with an [Authorize] policy the current user does not satisfy.
-app.UseStatusCodePagesWithReExecute("/not-found", "404;401;403", createScopeForStatusCodePages: true);
+// 404 = unknown route; 401/403 = an [Authorize] policy the current user does not satisfy
+// (backstop: the authentication scheme normally redirects these to /login or /not-found itself).
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
 app.UseSession();
+// Authentication/authorization must run AFTER UseSession: the session-backed handler reads the session
+// to build HttpContext.User. Calling them here — instead of relying on the auto-insertion, which in
+// .NET 10 lands before user middleware — also sets the flags that suppress that auto-insertion.
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+// Sign-in, registration and sign-out are plain HTTP requests, not Blazor circuits: the session
+// cannot be written once a circuit's response has started, so these endpoints own those writes.
+// The login/register pages stay at /login and /register for display; the forms POST to the /auth/*
+// routes below, because a Razor-component @page route claims every HTTP method on its path and would
+// shadow a minimal-API endpoint registered on the same route.
+// [FromForm] is required: a bare complex-type parameter in a minimal API would otherwise bind from
+// the JSON body, rejecting the form-encoded POST with 415 Unsupported Media Type before the handler
+// runs. It also auto-validates the antiforgery token during binding — a missing or invalid token is
+// rejected with a 400 before the handler body runs, so no manual check is needed here.
+app.MapPost("/auth/login", async ([FromForm] LoginFormModel model, AuthService auth) =>
+{
+    if (!model.Validate(out var errors))
+    {
+        return Results.Redirect($"/login?error={Uri.EscapeDataString(errors[0])}");
+    }
+
+    var result = await auth.LoginAsync(model.Username, model.Password);
+    return result.Succeeded
+        ? Results.Redirect("/dashboard")
+        : Results.Redirect($"/login?error={Uri.EscapeDataString(result.Error ?? "Sign in failed.")}");
+});
+
+app.MapPost("/auth/register", async ([FromForm] RegisterFormModel model, AuthService auth) =>
+{
+    if (!model.Validate(out var errors))
+    {
+        return Results.Redirect($"/register?error={Uri.EscapeDataString(errors[0])}");
+    }
+
+    var result = await auth.RegisterAsync(model.Username, model.Email, model.Password);
+    return result.Succeeded
+        ? Results.Redirect("/dashboard")
+        : Results.Redirect($"/register?error={Uri.EscapeDataString(result.Error ?? "Registration failed.")}");
+});
+
+app.MapGet("/signout", async (AuthService auth) =>
+{
+    await auth.SignOutAsync();
+    return Results.Redirect("/login");
+});
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

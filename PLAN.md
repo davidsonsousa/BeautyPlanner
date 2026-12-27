@@ -4,7 +4,7 @@
 
 **Status legend:** `[x]` done · `[ ]` remaining
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-27
 
 ---
 
@@ -262,6 +262,19 @@ For **each** of: `TenantService`, `ClientService`, `BookingService`, `CatalogSer
 - [ ] Move `dev` `SigningKey` out of `appsettings.Development.json` into `dotnet user-secrets` (Phase 1 left it in file for convenience)
 
 ---
+
+## Local dev orchestration — MS Aspire — `[x]` DONE
+
+Goal: one command boots all 7 apps + the Aspire dashboard with pinned ports (so hardcoded CORS origins and config-based service URLs keep working).
+
+- [x] `src/BeautyPlanner.AppHost/` — `AppHost.cs` with 7 `AddDotnetProject` resources; every endpoint pinned (`targetPort: X, port: X, isProxied: false` — Aspire 17 forbids proxying a non-container resource whose `port == targetPort`)
+- [x] `src/BeautyPlanner.ServiceDefaults/` — OTel (OTLP exporter behind `OTEL_EXPORTER_OTLP_ENDPOINT`), `/health` + `/alive`, service discovery, resilience on all `HttpClient`s; referenced by all 7 apps (`builder.AddServiceDefaults()` + `app.MapDefaultEndpoints()`)
+- [x] Root `aspire.config.json` + both projects in `BeautyPlanner.slnx`
+- [x] Aspire 17.0.2, package versions explicitly pinned (no CPM); `YamlDotNet` 18.1.2 pin fixes NU1903 transitive; Booking `Microsoft.Extensions.Http.Resilience` → 11.1.0 fixes NU1605
+- [x] Fixed stale Booking `appsettings.Development.json` `Services` URLs (http 5068/5062/5252/5244 → https 7063/7234/7168/7281)
+- [x] `dotnet build BeautyPlanner.slnx` green (0 errors, NU1605 + NU1903 gone)
+- [x] `dotnet run --project src/BeautyPlanner.AppHost` — dashboard up at `https://localhost:17000`, all 7 resources `Running`, `/health` → 200 on all 6 APIs + web app (7443), OTLP/gRPC wired to `https://localhost:21000`
+- [x] Documented in `README.md` (What is it? + Running the project)
 
 ## Quick reference — key files by phase
 

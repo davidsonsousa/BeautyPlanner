@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BeautyPlanner.TenantService\BeautyPlanner.TenantService.csproj" />
+    <ProjectReference Include="..\..\BeautyPlanner.ServiceDefaults\BeautyPlanner.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

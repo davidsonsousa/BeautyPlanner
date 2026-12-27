@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BeautyPlanner.Shared\BeautyPlanner.Shared.csproj" />
+    <ProjectReference Include="..\..\BeautyPlanner.ServiceDefaults\BeautyPlanner.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

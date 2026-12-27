@@ -1,5 +1,7 @@
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 // Configuration
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
@@ -107,5 +109,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+
+app.MapDefaultEndpoints();
 
 app.Run();

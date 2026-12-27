@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/BeautyPlanner.AppHost/BeautyPlanner.AppHost.csproj"
+  }
+}

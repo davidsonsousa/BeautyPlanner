@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BeautyPlanner.IdentityService\BeautyPlanner.IdentityService.csproj" />
+    <ProjectReference Include="..\..\BeautyPlanner.ServiceDefaults\BeautyPlanner.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,3 @@
-using BeautyPlanner.Web.Auth;
 using BeautyPlanner.Web.Client;
 using Microsoft.AspNetCore.Components;
 
@@ -10,8 +9,6 @@ namespace BeautyPlanner.Web.Components;
 /// </summary>
 public abstract class AuthorizedPageBase : ComponentBase
 {
-    [Inject] protected AuthService AuthService { get; set; } = default!;
-
     [Inject] protected NavigationManager Navigation { get; set; } = default!;
 
     /// <summary>Runs a fire-and-forget API action; returns the exception (if any) instead of throwing.</summary>
@@ -24,7 +21,7 @@ public abstract class AuthorizedPageBase : ComponentBase
         }
         catch (UnauthorizedApiException)
         {
-            await SignOutAndRedirectAsync();
+            SignOutAndRedirect();
             return null;
         }
         catch (Exception ex)
@@ -42,7 +39,7 @@ public abstract class AuthorizedPageBase : ComponentBase
         }
         catch (UnauthorizedApiException)
         {
-            await SignOutAndRedirectAsync();
+            SignOutAndRedirect();
             return (default, null);
         }
         catch (Exception ex)
@@ -51,9 +48,9 @@ public abstract class AuthorizedPageBase : ComponentBase
         }
     }
 
-    protected async Task SignOutAndRedirectAsync()
+    /// <summary>Full page load to /signout: the session write must happen in a plain request, not inside a circuit.</summary>
+    protected void SignOutAndRedirect()
     {
-        await AuthService.SignOutAsync();
-        Navigation.NavigateTo("/login", forceLoad: true);
+        Navigation.NavigateTo("/signout", forceLoad: true);
     }
 }

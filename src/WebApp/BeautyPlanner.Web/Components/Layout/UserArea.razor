@@ -1,10 +1,7 @@
-@inject AuthService AuthService
-@inject NavigationManager Navigation
-
 <div class="top-row px-0 d-flex align-items-center gap-3">
     <span class="fw-semibold">@Username</span>
     <a href="/profile">Profile</a>
-    <a href="#" @onclick:preventDefault @onclick="SignOutAsync">Sign out</a>
+    <a href="/signout">Sign out</a>
 </div>
 
 @code {
@@ -16,11 +13,5 @@
     {
         var state = await AuthState;
         Username = state.User?.Identity?.Name;
-    }
-
-    private async Task SignOutAsync()
-    {
-        await AuthService.SignOutAsync();
-        Navigation.NavigateTo("/login", forceLoad: true);
     }
 }

@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = Policies.Authenticated)]
 @inherits AuthorizedPageBase
 @inject IdentityClient Identity
+@inject AuthService AuthService
 
 <PageTitle>Profile</PageTitle>
 
